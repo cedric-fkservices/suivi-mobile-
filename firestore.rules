@@ -1,0 +1,48 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Fonctions d'aide pour la sécurité
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isPatron() {
+      return isAuthenticated() && getUserData().role == 'patron';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // 1. Collection "users" : Profils des utilisateurs (Agents et Patrons)
+    match /users/{userId} {
+      // Un utilisateur peut lire/modifier son propre profil,
+      // OU un Patron connecté peut lire et créer/modifier n'importe quel profil utilisateur.
+      allow read, write: if isAuthenticated() && (isOwner(userId) || isPatron());
+    }
+
+    // 2. Collection "lots" : Lots et zones d'exploitation d'eau
+    match /lots/{lotId} {
+      // Les utilisateurs connectés peuvent consulter les lots
+      allow read: if isAuthenticated();
+      // Seul un Patron connecté peut créer ou modifier des lots
+      allow write: if isPatron();
+    }
+
+    // 3. Collection "activities" : Relevés d'index et activités de terrain
+    match /activities/{activityId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // 4. Règle globale de secours pour les autres collections pendant le développement
+    match /{document=**} {
+      allow read, write: if isAuthenticated();
+    }
+  }
+}
