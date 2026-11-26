@@ -23,11 +23,29 @@ abstract class LotRemoteDataSource {
 
   Future<void> deleteLot({required String id});
 
-  Future<void> closeLot({required String id, required int effectifFinal});
+  Future<void> closeLot({
+    required String id,
+    required int effectifFinal,
+    String? affectationId,
+  });
+
+  Future<void> ajusterEffectif({
+    required String id,
+    required int effectif,
+    String? motif,
+  });
 
   Future<void> calibrerLot({
     required String lotOrigineId,
     required List<CalibrageRepartition> repartitions,
+    int? effectifResteCompte,
+    String? affectationId,
+  });
+
+  Future<void> affecter({
+    required String lotId,
+    required String emplacementId,
+    required int effectif,
   });
 
   Future<List<FiliereEntity>> getFilieres();
@@ -61,7 +79,7 @@ class LotRemoteDataSourceImpl implements LotRemoteDataSource {
         'code': code,
         'filiere': filiere,
         'espece': espece,
-        'emplacement_id': emplacementId,
+        if (emplacementId.isNotEmpty) 'emplacement_id': emplacementId,
         'effectif_initial': effectifInitial,
         'date_debut': dateDebut.toIso8601String(),
         'poids_moyen_initial': poidsMoyenInitial,
@@ -119,10 +137,30 @@ class LotRemoteDataSourceImpl implements LotRemoteDataSource {
   Future<void> closeLot({
     required String id,
     required int effectifFinal,
+    String? affectationId,
   }) async {
     await client.post(
       '/lots/$id/close',
-      body: {'effectif_final': effectifFinal},
+      body: {
+        'effectif_final': effectifFinal,
+        if (affectationId != null) 'affectation_id': int.parse(affectationId),
+      },
+    );
+    _changed();
+  }
+
+  @override
+  Future<void> ajusterEffectif({
+    required String id,
+    required int effectif,
+    String? motif,
+  }) async {
+    await client.post(
+      '/lots/$id/effectif',
+      body: {
+        'effectif': effectif,
+        if (motif != null && motif.trim().isNotEmpty) 'motif': motif.trim(),
+      },
     );
     _changed();
   }
@@ -131,10 +169,13 @@ class LotRemoteDataSourceImpl implements LotRemoteDataSource {
   Future<void> calibrerLot({
     required String lotOrigineId,
     required List<CalibrageRepartition> repartitions,
+    int? effectifResteCompte,
+    String? affectationId,
   }) async {
     await client.post(
       '/lots/$lotOrigineId/calibrate',
       body: {
+        if (affectationId != null) 'affectation_id': int.parse(affectationId),
         'repartitions': [
           for (final r in repartitions)
             {
@@ -143,7 +184,21 @@ class LotRemoteDataSourceImpl implements LotRemoteDataSource {
               if (r.codeSuffixe.isNotEmpty) 'code_suffixe': r.codeSuffixe,
             },
         ],
+        'effectif_reste_compte': ?effectifResteCompte,
       },
+    );
+    _changed();
+  }
+
+  @override
+  Future<void> affecter({
+    required String lotId,
+    required String emplacementId,
+    required int effectif,
+  }) async {
+    await client.post(
+      '/lots/$lotId/affecter',
+      body: {'emplacement_id': int.parse(emplacementId), 'effectif': effectif},
     );
     _changed();
   }

@@ -9,12 +9,26 @@ class SubmitProofParams {
 
   final List<int>? photo;
   final String? commentaireAgent;
+  final int? grammesReels;
+  final String? motifNourrissage;
+  final int? nombreMorts;
+  final double? poidsTotalKg;
+  final int? nombrePesees;
+  final String? produitId;
+  final double? quantiteProduit;
 
   const SubmitProofParams({
     required this.id,
     required this.titre,
     this.photo,
     this.commentaireAgent,
+    this.grammesReels,
+    this.motifNourrissage,
+    this.nombreMorts,
+    this.poidsTotalKg,
+    this.nombrePesees,
+    this.produitId,
+    this.quantiteProduit,
   });
 }
 
@@ -31,6 +45,13 @@ class SubmitProofUsecase
       titre: params.titre,
       photo: params.photo,
       commentaireAgent: params.commentaireAgent,
+      grammesReels: params.grammesReels,
+      motifNourrissage: params.motifNourrissage,
+      nombreMorts: params.nombreMorts,
+      poidsTotalKg: params.poidsTotalKg,
+      nombrePesees: params.nombrePesees,
+      produitId: params.produitId,
+      quantiteProduit: params.quantiteProduit,
     );
   }
 }

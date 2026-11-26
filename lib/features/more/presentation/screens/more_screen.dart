@@ -6,6 +6,9 @@ import 'package:aqua_gestion/features/activities/presentation/screens/activity_t
 import 'package:aqua_gestion/features/activities/presentation/screens/agent_stats_screen.dart';
 import 'package:aqua_gestion/features/activities/presentation/screens/planning_screen.dart';
 import 'package:aqua_gestion/features/auth/presentation/providers/auth_providers.dart';
+import 'package:aqua_gestion/features/patron/presentation/journal_screen.dart';
+import 'package:aqua_gestion/features/patron/presentation/parametres_screens.dart';
+import 'package:aqua_gestion/features/patron/presentation/rations_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,6 +46,11 @@ class MoreScreen extends ConsumerWidget {
                         onTap: () => context.push(RouteNames.locations),
                       ),
                       _MenuItem(
+                        icon: Icons.scale_outlined,
+                        label: 'Suivi des cycles et rations',
+                        onTap: () => context.push(RouteNames.suivi),
+                      ),
+                      _MenuItem(
                         icon: Icons.calendar_view_week_outlined,
                         label: 'Planning de la semaine',
                         onTap: () => Navigator.of(context).push(
@@ -50,6 +58,25 @@ class MoreScreen extends ConsumerWidget {
                             builder: (_) => const PlanningScreen(),
                           ),
                         ),
+                      ),
+                      _MenuItem(
+                        icon: Icons.menu_book_outlined,
+                        label: 'Journal du jour',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const JournalScreen()),
+                        ),
+                      ),
+                      _MenuItem(
+                        icon: Icons.set_meal_outlined,
+                        label: 'Alimentation et repas',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const RationsScreen()),
+                        ),
+                      ),
+                      _MenuItem(
+                        icon: Icons.notifications_active_outlined,
+                        label: 'Rappels',
+                        onTap: () => context.push(RouteNames.rappels),
                       ),
                       _MenuItem(
                         icon: Icons.repeat,
@@ -67,6 +94,20 @@ class MoreScreen extends ConsumerWidget {
                           MaterialPageRoute(
                             builder: (_) => const AgentStatsScreen(),
                           ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const _SectionLabel('PARAMÈTRES'),
+                  const SizedBox(height: 8),
+                  _MenuCard(
+                    children: [
+                      _MenuItem(
+                        icon: Icons.tune,
+                        label: 'Réglages, types et espèces',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const ParametresScreen()),
                         ),
                       ),
                     ],

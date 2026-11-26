@@ -71,6 +71,7 @@ class StockController extends AsyncNotifier<void> {
     required String fournisseur,
     required double prixMoyenUnitaire,
     DateTime? dateExpirationProche,
+    double? poidsUnitaireKg,
   }) async {
     state = const AsyncValue.loading();
 
@@ -87,6 +88,7 @@ class StockController extends AsyncNotifier<void> {
         fournisseur: fournisseur,
         prixMoyenUnitaire: prixMoyenUnitaire,
         dateExpirationProche: dateExpirationProche,
+        poidsUnitaireKg: poidsUnitaireKg,
       ),
     );
 
@@ -111,6 +113,8 @@ class StockController extends AsyncNotifier<void> {
     DateTime? dateExpiration,
     String? lotDestinataireId,
     String? motif,
+    String? siteId,
+    DateTime? dateMouvement,
   }) async {
     state = const AsyncValue.loading();
 
@@ -127,6 +131,8 @@ class StockController extends AsyncNotifier<void> {
         dateExpiration: dateExpiration,
         lotDestinataireId: lotDestinataireId,
         motif: motif,
+        siteId: siteId,
+        dateMouvement: dateMouvement,
       ),
     );
 

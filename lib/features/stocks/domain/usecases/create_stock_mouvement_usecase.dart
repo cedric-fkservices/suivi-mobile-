@@ -12,6 +12,8 @@ class CreateStockMouvementParams {
   final DateTime? dateExpiration;
   final String? lotDestinataireId;
   final String? motif;
+  final String? siteId;
+  final DateTime? dateMouvement;
 
   const CreateStockMouvementParams({
     required this.produitId,
@@ -22,6 +24,8 @@ class CreateStockMouvementParams {
     this.dateExpiration,
     this.lotDestinataireId,
     this.motif,
+    this.siteId,
+    this.dateMouvement,
   });
 }
 
@@ -42,6 +46,8 @@ class CreateStockMouvementUsecase
       dateExpiration: params.dateExpiration,
       lotDestinataireId: params.lotDestinataireId,
       motif: params.motif,
+      siteId: params.siteId,
+      dateMouvement: params.dateMouvement,
     );
   }
 }

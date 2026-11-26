@@ -18,7 +18,9 @@ abstract class ActivityRemoteDataSource {
     String? emplacementId,
     required DateTime heurePrevue,
     required String agentId,
+    List<String> autresAgentIds = const [],
     required bool photoPreuveObligatoire,
+    int? dureeMinutes,
     RepetitionParams? repetition,
   });
 
@@ -47,6 +49,13 @@ abstract class ActivityRemoteDataSource {
     List<int>? photo,
     String? commentaireAgent,
     DateTime? realiseeLe,
+    int? grammesReels,
+    String? motifNourrissage,
+    int? nombreMorts,
+    double? poidsTotalKg,
+    int? nombrePesees,
+    String? produitId,
+    double? quantiteProduit,
   });
 
   Future<void> validateProof({required String id});
@@ -96,7 +105,9 @@ class ActivityRemoteDataSourceImpl implements ActivityRemoteDataSource {
     String? emplacementId,
     required DateTime heurePrevue,
     required String agentId,
+    List<String> autresAgentIds = const [],
     required bool photoPreuveObligatoire,
+    int? dureeMinutes,
     RepetitionParams? repetition,
   }) async {
     final json = await client.post(
@@ -109,7 +120,10 @@ class ActivityRemoteDataSourceImpl implements ActivityRemoteDataSource {
         'emplacement_id': ?emplacementId,
         'heure_prevue': heurePrevue.toIso8601String(),
         'agent_id': agentId,
+        if (autresAgentIds.isNotEmpty)
+          'agent_ids': [agentId, ...autresAgentIds].map(int.parse).toList(),
         'photo_preuve_obligatoire': photoPreuveObligatoire,
+        'duree_minutes': ?dureeMinutes,
         if (repetition != null)
           'repetition': {
             'frequence': repetition.frequence.name,
@@ -193,6 +207,13 @@ class ActivityRemoteDataSourceImpl implements ActivityRemoteDataSource {
     List<int>? photo,
     String? commentaireAgent,
     DateTime? realiseeLe,
+    int? grammesReels,
+    String? motifNourrissage,
+    int? nombreMorts,
+    double? poidsTotalKg,
+    int? nombrePesees,
+    String? produitId,
+    double? quantiteProduit,
   }) async {
     await client.postMultipart(
       '/activities/$id/submit-proof',
@@ -201,6 +222,15 @@ class ActivityRemoteDataSourceImpl implements ActivityRemoteDataSource {
           'commentaire': commentaireAgent,
         if (realiseeLe != null)
           'date_realisation': realiseeLe.toIso8601String(),
+        if (grammesReels != null) 'grammes_reels': grammesReels.toString(),
+        if (nombreMorts != null) 'nombre_morts': nombreMorts.toString(),
+        if (poidsTotalKg != null) 'poids_total_kg': poidsTotalKg.toString(),
+        if (nombrePesees != null) 'nombre_pesees': nombrePesees.toString(),
+        'produit_id': ?produitId,
+        if (quantiteProduit != null)
+          'quantite_produit': quantiteProduit.toString(),
+        if (motifNourrissage != null && motifNourrissage.isNotEmpty)
+          'motif_nourrissage': motifNourrissage,
       },
       fileField: photo == null ? null : 'photo',
       fileBytes: photo,
@@ -289,6 +319,10 @@ class ActivityRemoteDataSourceImpl implements ActivityRemoteDataSource {
           (t) => ActivityTypeEntity(
             id: t['id'].toString(),
             nom: t['nom'] as String,
+            releveMorts: t['releveMorts'] as bool? ?? false,
+            relevePesee: t['relevePesee'] as bool? ?? false,
+            sortieAliment: t['sortieAliment'] as bool? ?? false,
+            sortieProduit: t['sortieProduit'] as bool? ?? false,
           ),
         )
         .toList();
@@ -324,6 +358,7 @@ class ActivityRemoteDataSourceImpl implements ActivityRemoteDataSource {
               heurePrevue: parseApiDate(entree['heurePrevue']) ?? jour,
               titre: entree['titre'] as String? ?? '',
               lieu: entree['lieu'] as String?,
+              bac: entree['bac'] as String?,
               prevue: entree['prevue'] == true,
               activite: activite is Map<String, dynamic>
                   ? ActivityModel.fromJson(activite)

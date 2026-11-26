@@ -6,10 +6,10 @@ import '../../../../core/widgets/required_label.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_format.dart';
-import '../../../auth/domain/entities/user_entity.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../locations/presentation/providers/location_providers.dart';
 import '../../../lots/presentation/providers/lot_providers.dart';
+import '../../domain/entities/activity_entity.dart';
 import '../../domain/entities/activity_template_entity.dart';
 import '../providers/activity_providers.dart';
 
@@ -28,8 +28,7 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
 
   String? _lotId;
   String? _lotCode;
-  String? _emplacementId;
-  String? _emplacementNom;
+  final Map<String, String> _bacs = {};
 
   Frequence _frequence = Frequence.quotidienne;
   final Set<int> _joursSemaine = {};
@@ -41,6 +40,7 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
   String? _agentId;
   String? _agentNom;
   bool _photoPreuveObligatoire = true;
+  int? _dureeMinutes;
   bool _repetitionActive = false;
 
   DateTime? get _heurePrevue {
@@ -164,11 +164,16 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
     if (result != null) setState(() => _selectedTime = result);
   }
 
+  /// Agents choisis, dans l'ordre : le premier est l'agent principal, les autres le secondent.
+  final Map<String, String> _agents = {};
+
   Future<void> _pickAgent() async {
-    final selected = await showModalBottomSheet<UserEntity>(
+    final choisis = Map<String, String>.of(_agents);
+    final valide = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) {
-        return Consumer(
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, majFeuille) => Consumer(
           builder: (context, ref, child) {
             final usersAsync = ref.watch(usersStreamProvider);
 
@@ -193,47 +198,84 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
                     );
                   }
 
-                  return ListView(
-                    shrinkWrap: true,
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        child: Text(
-                          'Assigner un agent',
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                        padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Assigner un ou plusieurs agents',
+                            style: TextStyle(
+                              fontFamily: AppTextStyles.fontFamily,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
-                      for (final agent in agents)
-                        ListTile(
-                          leading: const CircleAvatar(
-                            backgroundColor: AppColors.bgNeutralSubtle,
-                            child: Icon(
-                              Icons.person_outline,
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Le premier choisi est l\'agent principal.',
+                            style: TextStyle(
+                              fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
                           ),
-                          title: Text(
-                            agent.nom,
-                            style: const TextStyle(
-                              fontFamily: AppTextStyles.fontFamily,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          subtitle: Text(
-                            agent.telephone,
-                            style: const TextStyle(
-                              fontFamily: AppTextStyles.fontFamily,
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          onTap: () => Navigator.of(context).pop(agent),
                         ),
+                      ),
+                      Flexible(
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: [
+                            for (final agent in agents)
+                              CheckboxListTile(
+                                value: choisis.containsKey(agent.uid),
+                                title: Text(
+                                  agent.nom,
+                                  style: const TextStyle(
+                                    fontFamily: AppTextStyles.fontFamily,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  choisis.keys.firstOrNull == agent.uid
+                                      ? '${agent.telephone} · principal'
+                                      : agent.telephone,
+                                  style: const TextStyle(
+                                    fontFamily: AppTextStyles.fontFamily,
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                onChanged: (v) => majFeuille(() {
+                                  if (v == true) {
+                                    choisis[agent.uid] = agent.nom;
+                                  } else {
+                                    choisis.remove(agent.uid);
+                                  }
+                                }),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: choisis.isEmpty
+                                ? null
+                                : () => Navigator.of(context).pop(true),
+                            child: const Text('Valider'),
+                          ),
+                        ),
+                      ),
                     ],
                   );
                 },
@@ -253,14 +295,17 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
               ),
             );
           },
-        );
-      },
+        ),
+      ),
     );
 
-    if (selected != null) {
+    if (valide == true) {
       setState(() {
-        _agentId = selected.uid;
-        _agentNom = selected.nom;
+        _agents
+          ..clear()
+          ..addAll(choisis);
+        _agentId = _agents.keys.firstOrNull;
+        _agentNom = _agents.isEmpty ? null : _agents.values.join(', ');
       });
     }
   }
@@ -286,7 +331,9 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
             for (final lot in lots)
               ListTile(
                 title: Text(lot.code),
-                subtitle: Text('${lot.espece} · ${lot.emplacementNom}'),
+                subtitle: Text(
+                  '${lot.espece} · ${lot.affectations.isEmpty ? lot.emplacementNom : lot.affectations.map((a) => a.emplacementNom).join(', ')}',
+                ),
                 onTap: () => Navigator.of(context).pop(lot.id),
               ),
           ],
@@ -303,46 +350,89 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
       final lot = lots.firstWhere((l) => l.id == choix);
       _lotId = lot.id;
       _lotCode = lot.code;
-      _emplacementId = lot.emplacementId;
-      _emplacementNom = lot.emplacementNom;
+      _bacs.clear();
+      if (lot.affectations.isNotEmpty) {
+        for (final a in lot.affectations) {
+          _bacs[a.emplacementId] = a.emplacementNom;
+        }
+      } else if (lot.emplacementId.isNotEmpty) {
+        _bacs[lot.emplacementId] = lot.emplacementNom;
+      }
     });
   }
 
   Future<void> _pickEmplacement() async {
     final emplacements = ref.read(locationsStreamProvider).value ?? const [];
-    final choix = await showModalBottomSheet<String>(
+    final choisis = {..._bacs.keys};
+    final valide = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text('Emplacement', style: AppTextStyles.headingMd),
-            ),
-            ListTile(
-              title: const Text('Aucun emplacement'),
-              onTap: () => Navigator.of(context).pop(''),
-            ),
-            for (final e in emplacements)
-              ListTile(
-                title: Text(e.nom),
-                onTap: () => Navigator.of(context).pop(e.id),
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, majFeuille) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Bacs', style: AppTextStyles.headingMd),
+                ),
               ),
-          ],
+              CheckboxListTile(
+                title: const Text('Tous les bacs'),
+                value:
+                    emplacements.isNotEmpty &&
+                    choisis.length == emplacements.length,
+                onChanged: (v) => majFeuille(() {
+                  choisis.clear();
+                  if (v == true) choisis.addAll(emplacements.map((e) => e.id));
+                }),
+              ),
+              const Divider(height: 1),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final e in emplacements)
+                      CheckboxListTile(
+                        title: Text(e.nom),
+                        value: choisis.contains(e.id),
+                        onChanged: (v) => majFeuille(() {
+                          if (v == true) {
+                            choisis.add(e.id);
+                          } else {
+                            choisis.remove(e.id);
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('Valider'),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
-    if (choix == null) return;
+    if (valide != true) return;
     setState(() {
-      if (choix.isEmpty) {
-        _emplacementId = null;
-        _emplacementNom = null;
-      } else {
-        final e = emplacements.firstWhere((e) => e.id == choix);
-        _emplacementId = e.id;
-        _emplacementNom = e.nom;
-      }
+      _bacs
+        ..clear()
+        ..addEntries(
+          emplacements
+              .where((e) => choisis.contains(e.id))
+              .map((e) => MapEntry(e.id, e.nom)),
+        );
     });
   }
 
@@ -384,6 +474,15 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
       return;
     }
 
+    if (_lotId == null && _bacs.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Choisissez un cycle ou au moins un bac.'),
+        ),
+      );
+      return;
+    }
+
     if (_repetitionActive &&
         _frequence == Frequence.hebdomadaire &&
         _joursSemaine.isEmpty) {
@@ -398,17 +497,31 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
     if (_formKey.currentState!.validate()) {
       FocusScope.of(context).unfocus();
 
-      final ok = await ref
+      final lots = ref.read(lotsStreamProvider).value ?? const [];
+      String? cycleDuBac(String bacId) {
+        if (_lotId != null) return _lotId;
+        for (final lot in lots) {
+          if (lot.isActif &&
+              lot.affectations.any((a) => a.emplacementId == bacId)) {
+            return lot.id;
+          }
+        }
+        return null;
+      }
+
+      Future<bool> creer(String? bacId) => ref
           .read(activityControllerProvider.notifier)
           .createActivity(
             type: _type!,
             titre: _titreController.text.trim(),
             instructions: _instructionsController.text.trim(),
-            lotId: _lotId,
-            emplacementId: _emplacementId,
+            lotId: bacId == null ? _lotId : cycleDuBac(bacId),
+            emplacementId: bacId,
             heurePrevue: _heurePrevue!,
             agentId: _agentId!,
+            autresAgentIds: _agents.keys.skip(1).toList(),
             photoPreuveObligatoire: _photoPreuveObligatoire,
+            dureeMinutes: _dureeMinutes,
             repetition: _repetitionActive
                 ? RepetitionParams(
                     frequence: _frequence,
@@ -417,6 +530,16 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
                   )
                 : null,
           );
+
+      var ok = true;
+      if (_bacs.isEmpty) {
+        ok = await creer(null);
+      } else {
+        for (final bacId in _bacs.keys) {
+          ok = await creer(bacId);
+          if (!ok) break;
+        }
+      }
 
       if (mounted) {
         if (ok) {
@@ -434,6 +557,9 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Garde les flux actifs : les sélecteurs de cycle et de bacs lisent leur dernière valeur au clic.
+    ref.watch(locationsStreamProvider);
+    ref.watch(lotsStreamProvider);
     ref.listen<AsyncValue<void>>(activityControllerProvider, (previous, next) {
       if (next.hasError) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -541,7 +667,7 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const _FieldLabel('Cycle (facultatif)'),
+                                const _FieldLabel('Cycle (ou choisir des bacs)'),
                                 const SizedBox(height: 6),
                                 _SelectorField(
                                   value: _lotCode ?? 'Aucun',
@@ -555,10 +681,21 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const _FieldLabel('Emplacement (facultatif)'),
+                                const _FieldLabel('Bacs (ou choisir un cycle)'),
                                 const SizedBox(height: 6),
                                 _SelectorField(
-                                  value: _emplacementNom ?? 'Aucun',
+                                  value: _bacs.isEmpty
+                                      ? 'Aucun'
+                                      : _bacs.length ==
+                                              (ref
+                                                      .read(
+                                                        locationsStreamProvider,
+                                                      )
+                                                      .value
+                                                      ?.length ??
+                                                  -1)
+                                      ? 'Tous les bacs'
+                                      : _bacs.values.join(', '),
                                   onTap: _pickEmplacement,
                                 ),
                               ],
@@ -607,8 +744,40 @@ class _CreateActivityScreenState extends ConsumerState<CreateActivityScreen> {
                       const _FieldLabel('Assigné à', required: true),
                       const SizedBox(height: 6),
                       _SelectorField(
-                        value: _agentNom ?? 'Sélectionner un agent',
+                        value: _agentNom ?? 'Sélectionner un ou plusieurs agents',
                         onTap: _pickAgent,
+                      ),
+                      const SizedBox(height: 12),
+                      const _FieldLabel('Durée limite (minuteur)'),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final minutes in const <int?>[
+                            null,
+                            15,
+                            30,
+                            45,
+                            60,
+                            120,
+                          ])
+                            ChoiceChip(
+                              label: Text(
+                                minutes == null
+                                    ? 'Sans limite'
+                                    : ActivityEntity.libelleDuree(minutes),
+                              ),
+                              selected: _dureeMinutes == minutes,
+                              onSelected: (_) =>
+                                  setState(() => _dureeMinutes = minutes),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        "Le compte à rebours démarre quand l'agent lance l'activité.",
+                        style: AppTextStyles.bodySm,
                       ),
                       const SizedBox(height: 12),
                       _ToggleRow(

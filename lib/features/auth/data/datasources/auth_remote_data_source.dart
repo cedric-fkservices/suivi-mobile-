@@ -137,12 +137,17 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<UserModel?> _restaurer() async {
     if (await _client.token == null) return null;
     try {
-      final json = await _client.get('/me');
+      final json = await _client
+          .get('/me')
+          .timeout(const Duration(seconds: 6));
       final userJson = unwrap<Map<String, dynamic>>(json);
       await _client.saveUser(userJson);
       final user = UserModel.fromJson(userJson);
       return user.actif ? user : null;
     } on NetworkException {
+      final cache = await _client.cachedUser();
+      return cache == null ? null : UserModel.fromJson(cache);
+    } on TimeoutException {
       final cache = await _client.cachedUser();
       return cache == null ? null : UserModel.fromJson(cache);
     } catch (_) {

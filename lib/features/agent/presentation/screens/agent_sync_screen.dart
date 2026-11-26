@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers/connectivity_providers.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/bottom_action_bar.dart';
@@ -58,7 +59,9 @@ class _AgentSyncScreenState extends ConsumerState<AgentSyncScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    onPressed: () => context.pop(),
+                    onPressed: () => context.canPop()
+                        ? context.pop()
+                        : context.go(RouteNames.agentHome),
                     icon: const Icon(
                       Icons.chevron_left,
                       color: AppColors.textPrimary,

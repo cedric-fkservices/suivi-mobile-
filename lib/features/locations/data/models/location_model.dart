@@ -17,7 +17,7 @@ class LocationModel extends LocationEntity {
     return LocationModel(
       id: json['id']?.toString() ?? '',
       nom: json['nom'] as String? ?? '',
-      type: LocationType.fromString(json['type'] as String? ?? 'bac'),
+      type: LocationType.fromString(json['type'] as String? ?? 'Bac'),
       capaciteMax: (json['capaciteMax'] as num?)?.toInt() ?? 0,
       volumeMetresCubes: (json['volumeMetresCubes'] as num?)?.toDouble() ?? 0.0,
       description: json['description'] as String? ?? '',

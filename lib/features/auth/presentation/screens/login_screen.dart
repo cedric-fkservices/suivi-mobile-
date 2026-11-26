@@ -91,7 +91,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'AquaGestion',
+                      'Gestion',
                       style: TextStyle(
                         fontFamily: AppTextStyles.fontFamily,
                         fontSize: 20,
@@ -111,15 +111,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
                 const SizedBox(height: 32),
-                const _FieldLabel('Téléphone', required: true),
+                const _FieldLabel('Téléphone ou e-mail', required: true),
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(hintText: '6XX XX XX XX'),
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    hintText: '6XX XX XX XX ou nom@exemple.com',
+                  ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Veuillez entrer votre numéro de téléphone';
+                      return 'Veuillez entrer votre téléphone ou votre e-mail';
                     }
                     return null;
                   },
@@ -167,7 +169,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 32),
                 const Text(
-                  'Connexion sécurisée · exploitation AquaGestion Douala',
+                  'Connexion sécurisée',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppTextStyles.fontFamily,

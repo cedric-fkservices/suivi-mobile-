@@ -11,6 +11,7 @@ import '../../../agent/presentation/widgets/proof_photo.dart';
 import '../../domain/entities/activity_entity.dart';
 import '../providers/activity_providers.dart';
 import '../widgets/edit_activity_sheet.dart';
+import '../widgets/resultat_activite_card.dart';
 
 class ActivityDetailScreen extends ConsumerWidget {
   const ActivityDetailScreen({required this.activityId, super.key});
@@ -373,6 +374,10 @@ class _DetailBody extends ConsumerWidget {
                 ],
               ),
             ),
+          ),
+          ResultatActiviteCard(
+            activityId: activity.id,
+            etat: '${activity.status.name}|${activity.preuveValideeLe}',
           ),
           const SizedBox(height: 16),
           const Text(

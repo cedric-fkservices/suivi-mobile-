@@ -10,6 +10,7 @@ import '../providers/activity_providers.dart';
 import 'activity_detail_screen.dart';
 import 'activity_templates_screen.dart';
 import 'create_activity_screen.dart';
+import 'saisie_faite_screen.dart';
 
 enum _PeriodeFilter { aujourdhui, semaine, toutes }
 
@@ -90,12 +91,36 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.bgPrimary,
         shape: const CircleBorder(),
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => const CreateActivityScreen(),
+        onPressed: () async {
+          final choix = await showModalBottomSheet<Widget>(
+            context: context,
+            builder: (context) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.event_note_outlined),
+                    title: const Text('Planifier une activité'),
+                    subtitle: const Text('Pour un agent, à une heure prévue'),
+                    onTap: () =>
+                        Navigator.of(context).pop(const CreateActivityScreen()),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.edit_note_outlined),
+                    title: const Text('Saisir une intervention faite'),
+                    subtitle: const Text(
+                      'Ce que vous avez fait vous-même, à sa date réelle',
+                    ),
+                    onTap: () =>
+                        Navigator.of(context).pop(const SaisieFaiteScreen()),
+                  ),
+                ],
+              ),
             ),
           );
+          if (choix == null || !context.mounted) return;
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (context) => choix));
         },
         child: const Icon(Icons.add, color: AppColors.textInverse),
       ),

@@ -98,9 +98,27 @@ class ActivityTemplateEntity extends Equatable {
 class ActivityTypeEntity extends Equatable {
   final String id;
   final String nom;
+  final bool releveMorts;
+  final bool relevePesee;
+  final bool sortieAliment;
+  final bool sortieProduit;
 
-  const ActivityTypeEntity({required this.id, required this.nom});
+  const ActivityTypeEntity({
+    required this.id,
+    required this.nom,
+    this.releveMorts = false,
+    this.relevePesee = false,
+    this.sortieAliment = false,
+    this.sortieProduit = false,
+  });
 
   @override
-  List<Object?> get props => [id, nom];
+  List<Object?> get props => [
+    id,
+    nom,
+    releveMorts,
+    relevePesee,
+    sortieAliment,
+    sortieProduit,
+  ];
 }

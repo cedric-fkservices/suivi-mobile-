@@ -237,12 +237,6 @@ class _CreateLotScreenState extends ConsumerState<CreateLotScreen> {
       );
       return;
     }
-    if (_emplacementId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez sélectionner un emplacement.')),
-      );
-      return;
-    }
     if (_dateDebut == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -261,7 +255,7 @@ class _CreateLotScreenState extends ConsumerState<CreateLotScreen> {
             code: _codeController.text.trim(),
             filiere: _filiere!.nom,
             espece: _espece!,
-            emplacementId: _emplacementId!,
+            emplacementId: _emplacementId ?? '',
             effectifInitial: int.parse(_effectifController.text.trim()),
             dateDebut: _dateDebut!,
             poidsMoyenInitial: double.parse(
@@ -409,13 +403,10 @@ class _CreateLotScreenState extends ConsumerState<CreateLotScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const _FieldLabel(
-                                  'Emplacement',
-                                  required: true,
-                                ),
+                                const _FieldLabel('Bac de départ (facultatif)'),
                                 const SizedBox(height: 6),
                                 _SelectorField(
-                                  value: _emplacementNom ?? 'Sélectionner',
+                                  value: _emplacementNom ?? 'Aucun pour l\'instant',
                                   onTap: _pickEmplacement,
                                 ),
                               ],

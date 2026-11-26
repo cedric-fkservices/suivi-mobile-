@@ -21,6 +21,7 @@ class StockRepositoryImpl implements StockRepository {
     required String fournisseur,
     required double prixMoyenUnitaire,
     DateTime? dateExpirationProche,
+    double? poidsUnitaireKg,
   }) async {
     try {
       final produitModel = await remoteDataSource.createProduit(
@@ -32,6 +33,7 @@ class StockRepositoryImpl implements StockRepository {
         fournisseur: fournisseur,
         prixMoyenUnitaire: prixMoyenUnitaire,
         dateExpirationProche: dateExpirationProche,
+        poidsUnitaireKg: poidsUnitaireKg,
       );
       return Success(produitModel);
     } on PermissionException catch (e) {
@@ -81,6 +83,8 @@ class StockRepositoryImpl implements StockRepository {
     DateTime? dateExpiration,
     String? lotDestinataireId,
     String? motif,
+    String? siteId,
+    DateTime? dateMouvement,
   }) async {
     try {
       final mouvementModel = await remoteDataSource.createMouvement(
@@ -92,6 +96,8 @@ class StockRepositoryImpl implements StockRepository {
         dateExpiration: dateExpiration,
         lotDestinataireId: lotDestinataireId,
         motif: motif,
+        siteId: siteId,
+        dateMouvement: dateMouvement,
       );
       return Success(mouvementModel);
     } on NotFoundException catch (e) {

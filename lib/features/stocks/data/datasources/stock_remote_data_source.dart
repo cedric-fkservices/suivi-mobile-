@@ -15,6 +15,7 @@ abstract class StockRemoteDataSource {
     required String fournisseur,
     required double prixMoyenUnitaire,
     DateTime? dateExpirationProche,
+    double? poidsUnitaireKg,
   });
 
   Stream<List<StockProduitModel>> get getProduitsStream;
@@ -30,6 +31,8 @@ abstract class StockRemoteDataSource {
     DateTime? dateExpiration,
     String? lotDestinataireId,
     String? motif,
+    String? siteId,
+    DateTime? dateMouvement,
   });
 
   Stream<List<StockMouvementModel>> getMouvementsStream({
@@ -41,6 +44,10 @@ class StockRemoteDataSourceImpl implements StockRemoteDataSource {
   StockRemoteDataSourceImpl({required this.client});
 
   final ApiClient client;
+
+  /// Date et heure locales du téléphone, sans fuseau : le serveur les lit à l'heure de l'exploitation.
+  String _local(DateTime d) =>
+      '${_jour(d)}T${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}:00';
 
   String _jour(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -55,6 +62,7 @@ class StockRemoteDataSourceImpl implements StockRemoteDataSource {
     required String fournisseur,
     required double prixMoyenUnitaire,
     DateTime? dateExpirationProche,
+    double? poidsUnitaireKg,
   }) async {
     final json = await client.post(
       '/stocks-produits',
@@ -65,6 +73,7 @@ class StockRemoteDataSourceImpl implements StockRemoteDataSource {
         'seuil_alerte': seuilAlerte,
         if (fournisseur.isNotEmpty) 'fournisseur': fournisseur,
         'prix_moyen_unitaire': prixMoyenUnitaire,
+        'poids_unitaire_kg': ?poidsUnitaireKg,
         if (quantiteActuelle > 0) 'quantite_initiale': quantiteActuelle,
         if (quantiteActuelle > 0 && dateExpirationProche != null)
           'date_expiration': _jour(dateExpirationProche),
@@ -108,6 +117,8 @@ class StockRemoteDataSourceImpl implements StockRemoteDataSource {
     DateTime? dateExpiration,
     String? lotDestinataireId,
     String? motif,
+    String? siteId,
+    DateTime? dateMouvement,
   }) async {
     final json = await client.post(
       '/stocks-produits/$produitId/mouvements',
@@ -120,6 +131,8 @@ class StockRemoteDataSourceImpl implements StockRemoteDataSource {
         if (dateExpiration != null) 'date_expiration': _jour(dateExpiration),
         'lot_destinataire_id': ?lotDestinataireId,
         if (motif != null && motif.isNotEmpty) 'motif': motif,
+        'site_id': ?(siteId == null ? null : int.tryParse(siteId)),
+        if (dateMouvement != null) 'date_mouvement': _local(dateMouvement),
       },
     );
     client.notifyChanged(ApiResources.stocks);

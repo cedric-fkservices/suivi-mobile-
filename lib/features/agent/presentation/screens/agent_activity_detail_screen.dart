@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -115,7 +117,11 @@ class AgentActivityDetailScreen extends ConsumerWidget {
                                 ? null
                                 : () => _commencer(context, ref),
                             icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Commencer'),
+                            label: Text(
+                              activity.dureeMinutes == null
+                                  ? 'Commencer'
+                                  : 'Commencer (${ActivityEntity.libelleDuree(activity.dureeMinutes!)})',
+                            ),
                           ),
                         ),
                       ),
@@ -178,6 +184,10 @@ class _DetailBody extends StatelessWidget {
               fond: AppColors.bgInfoSubtle,
               couleur: AppColors.textInfo,
             ),
+          if (activity.dureeMinutes != null &&
+              activity.status == ActivityStatus.enCours &&
+              activity.limiteLe != null)
+            _Minuteur(limite: activity.limiteLe!),
           Text(activity.titre, style: AppTextStyles.headingLg),
           const SizedBox(height: 8),
           Wrap(
@@ -250,6 +260,14 @@ class _DetailBody extends StatelessWidget {
                     label: 'Heure prévue',
                     value: DateFr.quandEtHeure(activity.heurePrevue),
                   ),
+                  if (activity.dureeMinutes != null) ...[
+                    const Divider(height: 1, color: AppColors.borderDefault),
+                    _InfoRow(
+                      icon: Icons.timer_outlined,
+                      label: 'Temps accordé',
+                      value: ActivityEntity.libelleDuree(activity.dureeMinutes!),
+                    ),
+                  ],
                   if (activity.dateRealisation != null) ...[
                     const Divider(height: 1, color: AppColors.borderDefault),
                     _InfoRow(
@@ -304,6 +322,92 @@ class _DetailBody extends StatelessWidget {
       return '${d.inHours} h ${(d.inMinutes % 60).toString().padLeft(2, '0')}';
     }
     return '${d.inDays} j';
+  }
+}
+
+/// Compte à rebours : vert, orange à moins de 5 minutes, rouge une fois le temps dépassé.
+class _Minuteur extends StatefulWidget {
+  const _Minuteur({required this.limite});
+
+  final DateTime limite;
+
+  @override
+  State<_Minuteur> createState() => _MinuteurState();
+}
+
+class _MinuteurState extends State<_Minuteur> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  static String _texte(int secondes) {
+    final s = secondes.abs();
+    final h = s ~/ 3600;
+    final m = (s % 3600) ~/ 60;
+    final r = s % 60;
+    String deux(int n) => n.toString().padLeft(2, '0');
+    return '${secondes < 0 ? '+' : ''}${h > 0 ? '$h:' : ''}${deux(m)}:${deux(r)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reste = widget.limite.difference(DateTime.now()).inSeconds;
+    final depasse = reste < 0;
+    final bientot = !depasse && reste <= 300;
+    final couleur = depasse
+        ? AppColors.textDanger
+        : bientot
+        ? AppColors.textWarning
+        : AppColors.textSuccess;
+    final fond = depasse
+        ? AppColors.bgDangerSubtle
+        : bientot
+        ? AppColors.bgWarningSubtle
+        : AppColors.bgSuccessSubtle;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: fond,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Text(
+            depasse ? 'Temps dépassé' : 'Temps restant',
+            style: TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              fontSize: 13,
+              color: couleur,
+            ),
+          ),
+          Text(
+            _texte(reste),
+            style: TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              fontSize: 40,
+              fontWeight: FontWeight.w700,
+              color: couleur,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

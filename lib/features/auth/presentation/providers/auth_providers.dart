@@ -1,4 +1,5 @@
 import 'package:aqua_gestion/core/providers/api_providers.dart';
+import 'package:aqua_gestion/core/providers/push_providers.dart';
 import 'package:aqua_gestion/core/usecase/usecase.dart';
 import 'package:aqua_gestion/features/auth/domain/usecases/logout_usecase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,6 +77,8 @@ class AuthController extends AsyncNotifier<UserEntity?> {
 
   Future<void> logout() async {
     state = const AsyncValue.loading();
+
+    await ref.read(pushServiceProvider).unregister();
 
     final logoutUseCase = ref.read(logoutUseCaseProvider);
 

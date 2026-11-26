@@ -5,7 +5,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/lot_entity.dart';
 import '../providers/lot_providers.dart';
+import '../widgets/affecter_sheet.dart';
+import '../widgets/ajuster_effectif_sheet.dart';
 import '../widgets/close_lot_sheet.dart';
+import '../widgets/croissance_section.dart';
 import 'lot_calibrage_screen.dart';
 
 const _mois = [
@@ -156,8 +159,9 @@ class LotDetailScreen extends ConsumerWidget {
               ),
             ),
             lotAsync.maybeWhen(
-              data: (lot) =>
-                  lot.isActif ? _ActionBar(lot: lot) : const SizedBox.shrink(),
+              data: (lot) => lot.isActif && lot.affectations.length <= 1
+                  ? _ActionBar(lot: lot)
+                  : const SizedBox.shrink(),
               orElse: () => const SizedBox.shrink(),
             ),
           ],
@@ -253,6 +257,26 @@ class _DetailBody extends StatelessWidget {
               ),
             ),
           ),
+          _BacsSection(lot: lot),
+          const SizedBox(height: 16),
+          CroissanceSection(lotId: lot.id),
+          if (lot.isActif) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (context) => AjusterEffectifSheet(lot: lot),
+                  );
+                },
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                label: const Text("Modifier le nombre de poissons"),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -264,7 +288,16 @@ class _DetailBody extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Column(
                 children: [
-                  _InfoRow(label: 'Emplacement', value: lot.emplacementNom),
+                  _InfoRow(
+                    label: lot.affectations.length > 1 ? 'Bacs' : 'Bac',
+                    value: lot.affectations.isEmpty
+                        ? (lot.emplacementNom.isEmpty
+                              ? 'Aucun pour l\'instant'
+                              : lot.emplacementNom)
+                        : lot.affectations
+                              .map((a) => a.emplacementNom)
+                              .join(', '),
+                  ),
                   const Divider(height: 1, color: AppColors.borderDefault),
                   _InfoRow(label: 'Fournisseur', value: lot.fournisseur),
                   const Divider(height: 1, color: AppColors.borderDefault),
@@ -293,7 +326,179 @@ class _DetailBody extends StatelessWidget {
               ),
             ),
           ),
+          if (lot.parentNom != null || lot.enfants.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _Filiation(lot: lot),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _BacsSection extends StatelessWidget {
+  const _BacsSection({required this.lot});
+
+  final LotEntity lot;
+
+  @override
+  Widget build(BuildContext context) {
+    if (lot.affectations.isEmpty && lot.effectifNonAffecte == 0) {
+      return const SizedBox.shrink();
+    }
+    const nom = TextStyle(
+      fontFamily: AppTextStyles.fontFamily,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: AppColors.textPrimary,
+    );
+    const detail = TextStyle(
+      fontFamily: AppTextStyles.fontFamily,
+      fontSize: 12,
+      color: AppColors.textSecondary,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.bgSurface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.borderDefault),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Bacs du cycle', style: nom),
+              for (final bac in lot.affectations) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: Text(bac.emplacementNom, style: nom)),
+                    Text(
+                      '${bac.effectifActuel} / ${bac.effectifInitial} poissons',
+                      style: detail,
+                    ),
+                  ],
+                ),
+                if (lot.isActif)
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if (bac.effectifActuel > 0)
+                        TextButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => LotCalibrageScreen(
+                                lot: lot,
+                                affectation: bac,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.call_split, size: 18),
+                          label: const Text('Répartir'),
+                        ),
+                      TextButton.icon(
+                        onPressed: () => showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (context) =>
+                              CloseLotSheet(lot: lot, affectation: bac),
+                        ),
+                        icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                        label: const Text('Récolter'),
+                      ),
+                    ],
+                  ),
+              ],
+              if (lot.isActif && lot.effectifNonAffecte > 0) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${lot.effectifNonAffecte} poisson(s) sans bac',
+                  style: const TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textWarning,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (context) => AffecterSheet(lot: lot),
+                  ),
+                  icon: const Icon(Icons.add_home_work_outlined, size: 20),
+                  label: const Text('Affecter à un bac'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Filiation extends StatelessWidget {
+  const _Filiation({required this.lot});
+
+  final LotEntity lot;
+
+  @override
+  Widget build(BuildContext context) {
+    const titre = TextStyle(
+      fontFamily: AppTextStyles.fontFamily,
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: AppColors.textPrimary,
+    );
+    const detail = TextStyle(
+      fontFamily: AppTextStyles.fontFamily,
+      fontSize: 13,
+      color: AppColors.textSecondary,
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.bgSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderDefault),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Calibrage', style: titre),
+            if (lot.parentNom != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                lot.calibreLe == null
+                    ? 'Issu du calibrage de ${lot.parentNom}'
+                    : 'Issu du calibrage de ${lot.parentNom}, le ${_formatDate(lot.calibreLe!)}',
+                style: detail,
+              ),
+            ],
+            if (lot.enfants.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text('Cycles issus de ce cycle', style: titre),
+              const SizedBox(height: 6),
+              for (final enfant in lot.enfants)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    '${enfant.nom} · ${enfant.emplacementNom} · ${enfant.effectifActuel} / ${enfant.effectifInitial} animaux'
+                    '${enfant.statut == LotStatus.cloture ? ' · clôturé' : ''}',
+                    style: detail,
+                  ),
+                ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -315,20 +520,6 @@ class _ActionBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         child: Column(
           children: [
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => LotCalibrageScreen(lot: lot),
-                    ),
-                  );
-                },
-                child: const Text('Répartir ce cycle'),
-              ),
-            ),
-            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(

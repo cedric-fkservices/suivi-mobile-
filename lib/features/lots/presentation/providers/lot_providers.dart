@@ -7,6 +7,7 @@ import '../../domain/entities/calibrage_repartition.dart';
 import '../../domain/entities/filiere_entity.dart';
 import '../../domain/entities/lot_entity.dart';
 import '../../domain/repositories/lot_repository.dart';
+import '../../domain/usecases/ajuster_effectif_usecase.dart';
 import '../../domain/usecases/calibrer_lot_usecase.dart';
 import '../../domain/usecases/close_lot_usecase.dart';
 import '../../domain/usecases/create_lot_usecase.dart';
@@ -28,6 +29,10 @@ final createLotUseCaseProvider = Provider<CreateLotUseCase>((ref) {
 
 final closeLotUseCaseProvider = Provider<CloseLotUseCase>((ref) {
   return CloseLotUseCase(repository: ref.watch(lotRepositoryProvider));
+});
+
+final ajusterEffectifUseCaseProvider = Provider<AjusterEffectifUseCase>((ref) {
+  return AjusterEffectifUseCase(repository: ref.watch(lotRepositoryProvider));
 });
 
 final deleteLotUseCaseProvider = Provider<DeleteLotUseCase>((ref) {
@@ -105,12 +110,17 @@ class LotController extends AsyncNotifier<void> {
   Future<bool> closeLot({
     required String id,
     required int effectifFinal,
+    String? affectationId,
   }) async {
     state = const AsyncValue.loading();
 
     final closeLotUseCase = ref.read(closeLotUseCaseProvider);
     final result = await closeLotUseCase.call(
-      CloseLotParams(id: id, effectifFinal: effectifFinal),
+      CloseLotParams(
+        id: id,
+        effectifFinal: effectifFinal,
+        affectationId: affectationId,
+      ),
     );
 
     return result.when(
@@ -121,6 +131,29 @@ class LotController extends AsyncNotifier<void> {
       failure: (failure) {
         state = AsyncValue.error(failure.message, StackTrace.current);
         return false;
+      },
+    );
+  }
+
+  Future<String?> ajusterEffectif({
+    required String id,
+    required int effectif,
+    String? motif,
+  }) async {
+    state = const AsyncValue.loading();
+
+    final result = await ref
+        .read(ajusterEffectifUseCaseProvider)
+        .call(AjusterEffectifParams(id: id, effectif: effectif, motif: motif));
+
+    return result.when(
+      success: (_) {
+        state = const AsyncValue.data(null);
+        return null;
+      },
+      failure: (failure) {
+        state = AsyncValue.error(failure.message, StackTrace.current);
+        return failure.message;
       },
     );
   }
@@ -145,12 +178,19 @@ class LotController extends AsyncNotifier<void> {
   Future<bool> calibrerLot({
     required String lotOrigineId,
     required List<CalibrageRepartition> repartitions,
+    int? effectifResteCompte,
+    String? affectationId,
   }) async {
     state = const AsyncValue.loading();
 
     final calibrerLotUseCase = ref.read(calibrerLotUseCaseProvider);
     final result = await calibrerLotUseCase.call(
-      CalibrerLotParams(lotOrigineId: lotOrigineId, repartitions: repartitions),
+      CalibrerLotParams(
+        lotOrigineId: lotOrigineId,
+        repartitions: repartitions,
+        effectifResteCompte: effectifResteCompte,
+        affectationId: affectationId,
+      ),
     );
 
     return result.when(
@@ -163,6 +203,21 @@ class LotController extends AsyncNotifier<void> {
         return false;
       },
     );
+  }
+
+  Future<String?> affecter({
+    required String lotId,
+    required String emplacementId,
+    required int effectif,
+  }) async {
+    final result = await ref
+        .read(lotRepositoryProvider)
+        .affecter(
+          lotId: lotId,
+          emplacementId: emplacementId,
+          effectif: effectif,
+        );
+    return result.when(success: (_) => null, failure: (f) => f.message);
   }
 }
 

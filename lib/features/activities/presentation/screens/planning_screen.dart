@@ -262,6 +262,8 @@ class _Ligne extends StatelessWidget {
     final details = [
       if (afficherAgent && entree.agentNom.isNotEmpty) entree.agentNom,
       if (entree.lieu != null && entree.lieu!.isNotEmpty) entree.lieu!,
+      if (entree.bac != null && entree.bac!.isNotEmpty && entree.bac != entree.lieu)
+        entree.bac!,
     ].join(' · ');
 
     return InkWell(

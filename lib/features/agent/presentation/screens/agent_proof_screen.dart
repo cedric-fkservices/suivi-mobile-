@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/providers/api_providers.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -12,6 +13,25 @@ import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/bottom_action_bar.dart';
 import '../../../activities/domain/repositories/activity_repository.dart';
 import '../../../activities/presentation/providers/activity_providers.dart';
+
+/// Produits proposés pour un traitement (nom et unité) : le sel d'un bain, un médicament.
+final produitsTraitementProvider = FutureProvider.autoDispose
+    .family<List<(String, String, String)>, String>((ref, activityId) async {
+      final json =
+          await ref.watch(apiClientProvider).get('/activities/$activityId')
+              as Map<String, dynamic>;
+      final data = json['data'] as Map<String, dynamic>?;
+      return (data?['produitsTraitement'] as List<dynamic>? ?? const [])
+          .map((p) => p as Map<String, dynamic>)
+          .map(
+            (p) => (
+              p['id'].toString(),
+              p['nom'] as String? ?? '',
+              p['unite'] as String? ?? '',
+            ),
+          )
+          .toList();
+    });
 
 class AgentProofScreen extends ConsumerStatefulWidget {
   const AgentProofScreen({required this.activityId, super.key});
@@ -24,12 +44,27 @@ class AgentProofScreen extends ConsumerStatefulWidget {
 
 class _AgentProofScreenState extends ConsumerState<AgentProofScreen> {
   final _commentaireController = TextEditingController();
+  final _grammesController = TextEditingController();
+  final _motifController = TextEditingController();
+  final _mortsController = TextEditingController();
+  final _poidsController = TextEditingController();
+  final _nombrePeseesController = TextEditingController();
+  final _quantiteProduitController = TextEditingController();
+  String? _produitId;
+  String? _erreurReleve;
+  bool _grammesInitialises = false;
   Uint8List? _photo;
   bool _photoError = false;
 
   @override
   void dispose() {
     _commentaireController.dispose();
+    _grammesController.dispose();
+    _motifController.dispose();
+    _mortsController.dispose();
+    _poidsController.dispose();
+    _nombrePeseesController.dispose();
+    _quantiteProduitController.dispose();
     super.dispose();
   }
 
@@ -76,11 +111,60 @@ class _AgentProofScreenState extends ConsumerState<AgentProofScreen> {
   Future<void> _valider({
     required bool photoObligatoire,
     required String titre,
+    int? consigneGrammes,
+    bool releveMorts = false,
+    bool relevePesee = false,
   }) async {
     if (photoObligatoire && _photo == null) {
       setState(() => _photoError = true);
       return;
     }
+
+    final morts = int.tryParse(_mortsController.text.trim());
+    final poids = double.tryParse(
+      _poidsController.text.trim().replaceAll(',', '.'),
+    );
+    final nombrePesees = int.tryParse(_nombrePeseesController.text.trim());
+
+    if (releveMorts && (morts == null || morts < 0)) {
+      setState(
+        () => _erreurReleve =
+            "Indiquez le nombre de morts (0 s'il n'y en a pas).",
+      );
+      return;
+    }
+
+    if (relevePesee &&
+        (poids == null ||
+            poids <= 0 ||
+            nombrePesees == null ||
+            nombrePesees < 1)) {
+      setState(
+        () => _erreurReleve =
+            'Indiquez le poids total (kg) et le nombre de poissons pesés.',
+      );
+      return;
+    }
+
+    final quantiteProduit = double.tryParse(
+      _quantiteProduitController.text.trim().replaceAll(',', '.'),
+    );
+
+    if (_produitId != null &&
+        (quantiteProduit == null || quantiteProduit <= 0)) {
+      setState(
+        () => _erreurReleve = 'Indiquez la quantité de produit utilisée.',
+      );
+      return;
+    }
+
+    setState(() => _erreurReleve = null);
+
+    final saisis = int.tryParse(_grammesController.text.trim());
+    final grammesReels = consigneGrammes != null && saisis != null
+        ? saisis
+        : null;
+    final motif = _motifController.text.trim();
 
     final resultat = await ref
         .read(activityControllerProvider.notifier)
@@ -91,6 +175,18 @@ class _AgentProofScreenState extends ConsumerState<AgentProofScreen> {
           commentaireAgent: _commentaireController.text.trim().isEmpty
               ? null
               : _commentaireController.text.trim(),
+          grammesReels: grammesReels,
+          motifNourrissage:
+              grammesReels != null &&
+                  grammesReels != consigneGrammes &&
+                  motif.isNotEmpty
+              ? motif
+              : null,
+          nombreMorts: releveMorts ? morts : null,
+          poidsTotalKg: relevePesee ? poids : null,
+          nombrePesees: relevePesee ? nombrePesees : null,
+          produitId: _produitId,
+          quantiteProduit: _produitId != null ? quantiteProduit : null,
         );
 
     if (resultat != null && mounted) {
@@ -118,6 +214,11 @@ class _AgentProofScreenState extends ConsumerState<AgentProofScreen> {
     final activity = ref.watch(activityByIdProvider(widget.activityId)).value;
     final photoObligatoire = activity?.photoPreuveObligatoire ?? true;
     final isSubmitting = ref.watch(activityControllerProvider).isLoading;
+    final consigne = activity?.consigneGrammes;
+    if (consigne != null && !_grammesInitialises) {
+      _grammesController.text = consigne.toString();
+      _grammesInitialises = true;
+    }
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
@@ -257,6 +358,144 @@ class _AgentProofScreenState extends ConsumerState<AgentProofScreen> {
                           ),
                         ),
                       ),
+                    if (activity?.relevePesee ?? false) ...[
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Pesée de l\'échantillon',
+                        style: AppTextStyles.bodyMdMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Pesez au moins 5 poissons ensemble, puis saisissez le poids total et le nombre pesé.',
+                        style: AppTextStyles.bodySm,
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _poidsController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: 'Poids total (kg)',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _nombrePeseesController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          hintText: 'Nombre de poissons pesés',
+                        ),
+                      ),
+                    ],
+                    if (activity?.sortieProduit ?? false) ...[
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Produit utilisé',
+                        style: AppTextStyles.bodyMdMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Le sel d’un bain, un médicament… La quantité sort du stock du site.',
+                        style: AppTextStyles.bodySm,
+                      ),
+                      const SizedBox(height: 10),
+                      ref
+                          .watch(produitsTraitementProvider(widget.activityId))
+                          .when(
+                            loading: () => const LinearProgressIndicator(),
+                            error: (e, _) =>
+                                Text('Produits indisponibles : $e'),
+                            data: (produits) =>
+                                DropdownButtonFormField<String?>(
+                                  initialValue: _produitId,
+                                  hint: const Text('Aucun produit'),
+                                  items: [
+                                    const DropdownMenuItem<String?>(
+                                      value: null,
+                                      child: Text('Aucun produit'),
+                                    ),
+                                    for (final (id, nom, unite) in produits)
+                                      DropdownMenuItem<String?>(
+                                        value: id,
+                                        child: Text('$nom ($unite)'),
+                                      ),
+                                  ],
+                                  onChanged: (v) =>
+                                      setState(() => _produitId = v),
+                                ),
+                          ),
+                      if (_produitId != null) ...[
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _quantiteProduitController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            hintText:
+                                'Quantité utilisée (dans l’unité du produit)',
+                          ),
+                        ),
+                      ],
+                    ],
+                    if (activity?.releveMorts ?? false) ...[
+                      const SizedBox(height: 20),
+                      const Text(
+                        "Nombre de morts aujourd'hui",
+                        style: AppTextStyles.bodyMdMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        "Saisissez 0 s'il n'y a aucun mort.",
+                        style: AppTextStyles.bodySm,
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _mortsController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          hintText: 'Nombre de morts',
+                        ),
+                      ),
+                    ],
+                    if (_erreurReleve != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          _erreurReleve!,
+                          style: const TextStyle(
+                            fontFamily: AppTextStyles.fontFamily,
+                            fontSize: 12,
+                            color: AppColors.textDanger,
+                          ),
+                        ),
+                      ),
+                    if (consigne != null) ...[
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Quantité réellement donnée (g)',
+                        style: AppTextStyles.bodyMdMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Consigne : $consigne g. Modifiez seulement si vous avez donné autre chose.',
+                        style: AppTextStyles.bodySm,
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _grammesController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(hintText: 'Grammes'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _motifController,
+                        decoration: const InputDecoration(
+                          hintText: "Motif de l'écart (facultatif)",
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     const Text(
                       'Commentaire (optionnel)',
@@ -301,6 +540,9 @@ class _AgentProofScreenState extends ConsumerState<AgentProofScreen> {
         onPressed: () => _valider(
           photoObligatoire: photoObligatoire,
           titre: activity?.titre ?? 'Activité',
+          consigneGrammes: consigne,
+          releveMorts: activity?.releveMorts ?? false,
+          relevePesee: activity?.relevePesee ?? false,
         ),
       ),
     );

@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:aqua_gestion/features/activities/presentation/screens/activities_screen.dart';
+import 'package:aqua_gestion/features/activities/presentation/screens/activity_detail_screen.dart';
 import 'package:aqua_gestion/features/agent/presentation/screens/agent_activity_detail_screen.dart';
 import 'package:aqua_gestion/features/agent/presentation/screens/agent_confirmation_screen.dart';
+import 'package:aqua_gestion/features/agent/presentation/screens/agent_declare_screen.dart';
+import 'package:aqua_gestion/features/activities/presentation/screens/saisie_faite_screen.dart';
 import 'package:aqua_gestion/features/agent/presentation/screens/agent_home_screen.dart';
 import 'package:aqua_gestion/features/agent/presentation/screens/agent_proof_screen.dart';
 import 'package:aqua_gestion/features/agent/presentation/screens/agent_sync_screen.dart';
@@ -19,8 +22,10 @@ import 'package:aqua_gestion/features/lots/presentation/screens/lots_screen.dart
 import 'package:aqua_gestion/features/more/presentation/screens/more_screen.dart';
 import 'package:aqua_gestion/features/profile/presentation/screens/profile_screen.dart';
 import 'package:aqua_gestion/features/stocks/presentation/screens/stocks_screen.dart';
+import 'package:aqua_gestion/features/suivi/presentation/suivi_screen.dart';
 import 'package:aqua_gestion/features/sites/presentation/screens/admin_patrons_screen.dart';
 import 'package:aqua_gestion/features/sites/presentation/screens/exploitations_screen.dart';
+import 'package:aqua_gestion/features/rappels/presentation/rappels_screen.dart';
 import 'package:aqua_gestion/features/users/presentation/screens/users_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -178,6 +183,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AdminPatronsScreen(),
       ),
       GoRoute(
+        path: RouteNames.rappels,
+        name: 'rappels',
+        builder: (context, state) => const RappelsScreen(),
+      ),
+      GoRoute(
         path: RouteNames.users,
         name: 'users',
         builder: (context, state) => const UsersScreen(),
@@ -187,16 +197,101 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'profile',
         builder: (context, state) => const ProfileScreen(),
       ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return Scaffold(
+            body: navigationShell,
+            bottomNavigationBar: AppBottomNavBar(
+              currentIndex: navigationShell.currentIndex,
+              onTap: (i) => navigationShell.goBranch(
+                i,
+                initialLocation: i == navigationShell.currentIndex,
+              ),
+              items: const [
+                AppBottomNavBarItem(
+                  icon: Icons.checklist_outlined,
+                  activeIcon: Icons.checklist,
+                  label: 'Tâches',
+                ),
+                AppBottomNavBarItem(
+                  icon: Icons.scale_outlined,
+                  activeIcon: Icons.scale,
+                  label: 'Suivi',
+                ),
+                AppBottomNavBarItem(
+                  icon: Icons.cloud_outlined,
+                  activeIcon: Icons.cloud,
+                  label: 'Synchro',
+                ),
+                AppBottomNavBarItem(
+                  icon: Icons.person_outline,
+                  activeIcon: Icons.person,
+                  label: 'Profil',
+                ),
+              ],
+            ),
+          );
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.agentHome,
+                name: 'agent-home',
+                builder: (context, state) => const AgentHomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.agentSuivi,
+                name: 'agent-suivi',
+                builder: (context, state) => const SuiviScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.agentSync,
+                name: 'agent-sync',
+                builder: (context, state) => const AgentSyncScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.agentProfile,
+                name: 'agent-profile',
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: RouteNames.agentHome,
-        name: 'agent-home',
-        builder: (context, state) => const AgentHomeScreen(),
+        path: RouteNames.agentDeclare,
+        name: 'agent-declare',
+        builder: (context, state) => const AgentDeclareScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.saisieFaite,
+        name: 'saisie-faite',
+        builder: (context, state) => const SaisieFaiteScreen(),
       ),
       GoRoute(
         path: RouteNames.activityDetail,
         name: 'agent-activity-detail',
         builder: (context, state) =>
             AgentActivityDetailScreen(activityId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: RouteNames.patronActivityDetail,
+        name: 'patron-activity-detail',
+        builder: (context, state) =>
+            ActivityDetailScreen(activityId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: RouteNames.proofCapture,
@@ -210,6 +305,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => AgentConfirmationScreen(
           enAttente: state.uri.queryParameters['attente'] == '1',
         ),
+      ),
+      GoRoute(
+        path: RouteNames.suivi,
+        name: 'suivi',
+        builder: (context, state) => const SuiviScreen(),
       ),
       GoRoute(
         path: RouteNames.syncStatus,

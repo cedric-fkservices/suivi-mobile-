@@ -150,7 +150,9 @@ class ActivityController extends AsyncNotifier<void> {
     String? emplacementId,
     required DateTime heurePrevue,
     required String agentId,
+    List<String> autresAgentIds = const [],
     required bool photoPreuveObligatoire,
+    int? dureeMinutes,
     RepetitionParams? repetition,
   }) {
     return _ok(
@@ -162,10 +164,12 @@ class ActivityController extends AsyncNotifier<void> {
               titre: titre,
               instructions: instructions,
               agentId: agentId,
+              autresAgentIds: autresAgentIds,
               emplacementId: emplacementId,
               heurePrevue: heurePrevue,
               lotId: lotId,
               photoPreuveObligatoire: photoPreuveObligatoire,
+              dureeMinutes: dureeMinutes,
               repetition: repetition,
             ),
           ),
@@ -180,6 +184,13 @@ class ActivityController extends AsyncNotifier<void> {
     required String titre,
     List<int>? photo,
     String? commentaireAgent,
+    int? grammesReels,
+    String? motifNourrissage,
+    int? nombreMorts,
+    double? poidsTotalKg,
+    int? nombrePesees,
+    String? produitId,
+    double? quantiteProduit,
   }) {
     return _action(
       () => ref
@@ -190,6 +201,13 @@ class ActivityController extends AsyncNotifier<void> {
               titre: titre,
               photo: photo,
               commentaireAgent: commentaireAgent,
+              grammesReels: grammesReels,
+              motifNourrissage: motifNourrissage,
+              nombreMorts: nombreMorts,
+              poidsTotalKg: poidsTotalKg,
+              nombrePesees: nombrePesees,
+              produitId: produitId,
+              quantiteProduit: quantiteProduit,
             ),
           ),
     );

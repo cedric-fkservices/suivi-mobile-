@@ -82,6 +82,11 @@ class _AgentHomeScreenState extends ConsumerState<AgentHomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(RouteNames.agentDeclare),
+        icon: const Icon(Icons.add),
+        label: const Text('Déclarer'),
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,7 +215,7 @@ class _AgentHeader extends StatelessWidget {
     return Row(
       children: [
         InkWell(
-          onTap: () => context.push(RouteNames.profile),
+          onTap: () => context.go(RouteNames.agentProfile),
           borderRadius: BorderRadius.circular(999),
           child: Container(
             width: 40,
@@ -243,9 +248,32 @@ class _AgentHeader extends StatelessWidget {
           ),
         ),
         Tooltip(
+          message: 'Suivi des cycles',
+          child: InkWell(
+            onTap: () => context.go(RouteNames.agentSuivi),
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.bgSurface,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.borderDefault),
+              ),
+              child: const Icon(
+                Icons.scale_outlined,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
           message: 'Synchronisation',
           child: InkWell(
-            onTap: () => context.push(RouteNames.syncStatus),
+            onTap: () => context.go(RouteNames.agentSync),
             borderRadius: BorderRadius.circular(999),
             child: Container(
               width: 36,

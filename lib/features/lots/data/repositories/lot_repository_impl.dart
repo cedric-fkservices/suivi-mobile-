@@ -99,9 +99,14 @@ class LotRepositoryImpl implements LotRepository {
   Future<Result<void>> closeLot({
     required String id,
     required int effectifFinal,
+    String? affectationId,
   }) async {
     try {
-      await remoteDataSource.closeLot(id: id, effectifFinal: effectifFinal);
+      await remoteDataSource.closeLot(
+        id: id,
+        effectifFinal: effectifFinal,
+        affectationId: affectationId,
+      );
       return const Success(null);
     } on NotFoundException catch (e) {
       return ResultFailure(NotFoundFailure(e.message));
@@ -119,14 +124,46 @@ class LotRepositoryImpl implements LotRepository {
   }
 
   @override
+  Future<Result<void>> ajusterEffectif({
+    required String id,
+    required int effectif,
+    String? motif,
+  }) async {
+    try {
+      await remoteDataSource.ajusterEffectif(
+        id: id,
+        effectif: effectif,
+        motif: motif,
+      );
+      return const Success(null);
+    } on NotFoundException catch (e) {
+      return ResultFailure(NotFoundFailure(e.message));
+    } on PermissionException catch (e) {
+      return ResultFailure(PermissionFailure(e.message));
+    } on ServerException catch (e) {
+      return ResultFailure(ServerFailure(e.message));
+    } catch (e) {
+      return const ResultFailure(
+        ServerFailure(
+          "Une erreur inattendue est survenue lors de la mise à jour de l'effectif.",
+        ),
+      );
+    }
+  }
+
+  @override
   Future<Result<void>> calibrerLot({
     required String lotOrigineId,
     required List<CalibrageRepartition> repartitions,
+    int? effectifResteCompte,
+    String? affectationId,
   }) async {
     try {
       await remoteDataSource.calibrerLot(
         lotOrigineId: lotOrigineId,
         repartitions: repartitions,
+        effectifResteCompte: effectifResteCompte,
+        affectationId: affectationId,
       );
       return const Success(null);
     } on NotFoundException catch (e) {
@@ -142,6 +179,34 @@ class LotRepositoryImpl implements LotRepository {
         ServerFailure(
           'Une erreur inattendue est survenue lors de la répartition du cycle.',
         ),
+      );
+    }
+  }
+
+  @override
+  Future<Result<void>> affecter({
+    required String lotId,
+    required String emplacementId,
+    required int effectif,
+  }) async {
+    try {
+      await remoteDataSource.affecter(
+        lotId: lotId,
+        emplacementId: emplacementId,
+        effectif: effectif,
+      );
+      return const Success(null);
+    } on ValidationException catch (e) {
+      return ResultFailure(ValidationFailure(e.message));
+    } on NotFoundException catch (e) {
+      return ResultFailure(NotFoundFailure(e.message));
+    } on PermissionException catch (e) {
+      return ResultFailure(PermissionFailure(e.message));
+    } on ServerException catch (e) {
+      return ResultFailure(ServerFailure(e.message));
+    } catch (e) {
+      return const ResultFailure(
+        ServerFailure("Une erreur inattendue est survenue lors de l'affectation."),
       );
     }
   }

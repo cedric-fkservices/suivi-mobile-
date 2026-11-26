@@ -1,11 +1,13 @@
 import '../../domain/entities/activity_entity.dart';
 
+/// Date du serveur : l'heure est lue telle qu'elle est écrite (heure murale du serveur, comme sur le site), sans
+/// conversion de fuseau. Un serveur en UTC ou à Douala (+01:00) affiche donc la même heure sur le téléphone.
 DateTime? parseApiDate(dynamic value) {
   if (value is! String || value.isEmpty) return null;
+  final mur = RegExp(r'^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)').firstMatch(value);
+  if (mur != null) return DateTime.parse('${mur.group(1)}T${mur.group(2)}');
   final d = DateTime.parse(value);
-  return d.isUtc
-      ? DateTime(d.year, d.month, d.day, d.hour, d.minute, d.second)
-      : d;
+  return d.isUtc ? DateTime(d.year, d.month, d.day, d.hour, d.minute, d.second) : d;
 }
 
 class ActivityModel extends ActivityEntity {
@@ -33,6 +35,13 @@ class ActivityModel extends ActivityEntity {
     super.preuveValideeLe,
     super.motifRefus,
     super.nbRefus,
+    super.consigneGrammes,
+    super.releveMorts,
+    super.relevePesee,
+    super.sortieProduit,
+    super.saisieParPatron,
+    super.dureeMinutes,
+    super.demarreeLe,
   });
 
   factory ActivityModel.fromJson(Map<String, dynamic> json) {
@@ -62,6 +71,13 @@ class ActivityModel extends ActivityEntity {
       preuveValideeLe: parseApiDate(json['preuveValideeLe']),
       motifRefus: json['motifRefus'] as String?,
       nbRefus: (json['nbRefus'] as num?)?.toInt() ?? 0,
+      consigneGrammes: (json['consigneGrammes'] as num?)?.toInt(),
+      releveMorts: json['releveMorts'] as bool? ?? false,
+      relevePesee: json['relevePesee'] as bool? ?? false,
+      sortieProduit: json['sortieProduit'] as bool? ?? false,
+      saisieParPatron: json['saisieParPatron'] as bool? ?? false,
+      dureeMinutes: (json['dureeMinutes'] as num?)?.toInt(),
+      demarreeLe: parseApiDate(json['demarreeLe']),
     );
   }
 }

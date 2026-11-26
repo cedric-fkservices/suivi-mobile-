@@ -30,9 +30,12 @@ const _categories = [
 ];
 
 class LotCalibrageScreen extends ConsumerStatefulWidget {
-  const LotCalibrageScreen({required this.lot, super.key});
+  const LotCalibrageScreen({required this.lot, this.affectation, super.key});
 
   final LotEntity lot;
+
+  /// Bac dont on répartit une partie des poissons vers d'autres bacs libres.
+  final LotAffectation? affectation;
 
   @override
   ConsumerState<LotCalibrageScreen> createState() => _LotCalibrageScreenState();
@@ -44,6 +47,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
     TextEditingController(),
     TextEditingController(),
   ];
+  final _resteCompteController = TextEditingController();
   final List<String?> _destinationIds = [null, null, null];
   final List<String?> _destinationNoms = [null, null, null];
 
@@ -60,8 +64,33 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
     for (final controller in _effectifControllers) {
       controller.dispose();
     }
+    _resteCompteController.dispose();
     super.dispose();
   }
+
+  String _ecartRecomptage(int reste) {
+    final compte = int.tryParse(_resteCompteController.text.trim());
+    if (compte == null) {
+      return "Recomptez les poissons restants : l'écart avec l'effectif enregistré sera noté comme mortalité du calibrage.";
+    }
+    final ecart = reste - compte;
+    if (ecart > 0) {
+      return '$ecart poisson(s) manquant(s) : enregistrés comme mortalité constatée au calibrage.';
+    }
+    if (ecart < 0) {
+      return "Le recomptage dépasse l'effectif enregistré de ${-ecart}.";
+    }
+    return "Le recomptage correspond à l'effectif enregistré.";
+  }
+
+  int get _effectifSource =>
+      widget.affectation?.effectifActuel ?? widget.lot.effectifActuel;
+
+  String get _sourceId =>
+      widget.affectation?.emplacementId ?? widget.lot.emplacementId;
+
+  String get _sourceNom =>
+      widget.affectation?.emplacementNom ?? widget.lot.emplacementNom;
 
   int get _totalReparti {
     return _effectifControllers.fold<int>(
@@ -71,7 +100,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
   }
 
   bool get _totalOk =>
-      _totalReparti > 0 && _totalReparti <= widget.lot.effectifActuel;
+      _totalReparti > 0 && _totalReparti <= _effectifSource;
 
   Future<void> _pickDestination(int index) async {
     List<LocationEntity> locations;
@@ -85,9 +114,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
       return;
     }
     final disponibles = locations
-        .where(
-          (l) => l.disponiblePourNouveauLot && l.id != widget.lot.emplacementId,
-        )
+        .where((l) => l.disponiblePourNouveauLot && l.id != _sourceId)
         .toList();
 
     if (!mounted) return;
@@ -98,12 +125,6 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              title: Text('Rester dans ${widget.lot.emplacementNom}'),
-              onTap: () => Navigator.of(context)
-                  .pop((widget.lot.emplacementId, widget.lot.emplacementNom)),
-            ),
-            const Divider(height: 1),
             for (final location in disponibles)
               ListTile(
                 title: Text(location.nom),
@@ -167,7 +188,12 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
 
     final success = await ref
         .read(lotControllerProvider.notifier)
-        .calibrerLot(lotOrigineId: widget.lot.id, repartitions: repartitions);
+        .calibrerLot(
+          lotOrigineId: widget.lot.id,
+          affectationId: widget.affectation?.id,
+          repartitions: repartitions,
+          effectifResteCompte: int.tryParse(_resteCompteController.text.trim()),
+        );
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -197,7 +223,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
 
     final isLoading = ref.watch(lotControllerProvider).isLoading;
     final totalOk = _totalOk;
-    final reste = widget.lot.effectifActuel - _totalReparti;
+    final reste = _effectifSource - _totalReparti;
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
@@ -262,7 +288,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Cycle ${widget.lot.code} · ${widget.lot.emplacementNom}',
+                                  'Cycle ${widget.lot.code} · $_sourceNom',
                                   style: const TextStyle(
                                     fontFamily: AppTextStyles.fontFamily,
                                     fontSize: 13,
@@ -271,7 +297,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
                                   ),
                                 ),
                                 Text(
-                                  'Effectif à répartir : ${widget.lot.effectifActuel} animaux',
+                                  'Effectif à répartir : $_effectifSource animaux',
                                   style: const TextStyle(
                                     fontFamily: AppTextStyles.fontFamily,
                                     fontSize: 12,
@@ -344,6 +370,24 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
                         ],
                       ),
                     ),
+                    if (reste > 0) ...[
+                      const SizedBox(height: 16),
+                      const Text(
+                        "Effectif compté dans le bac d'origine (facultatif)",
+                        style: AppTextStyles.bodyMdMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: _resteCompteController,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: '$reste',
+                          helperText: _ecartRecomptage(reste),
+                          helperMaxLines: 3,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

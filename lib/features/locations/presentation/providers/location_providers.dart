@@ -9,6 +9,13 @@ import '../../domain/usecases/create_location_usecase.dart';
 import '../../domain/usecases/delete_location_usecase.dart';
 import '../../domain/usecases/show_location_usecase.dart';
 
+final locationTypesProvider = FutureProvider<List<LocationType>>((ref) async {
+  final json = await ref.watch(apiClientProvider).get('/location-types');
+  return (json['data'] as List<dynamic>)
+      .map((t) => LocationType((t as Map<String, dynamic>)['nom'] as String))
+      .toList();
+});
+
 final locationRemoteDataSourceProvider = Provider<LocationRemoteDataSource>((
   ref,
 ) {

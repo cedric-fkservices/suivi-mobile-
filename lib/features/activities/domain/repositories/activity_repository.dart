@@ -27,7 +27,9 @@ abstract class ActivityRepository {
     String? emplacementId,
     required DateTime heurePrevue,
     required String agentId,
+    List<String> autresAgentIds = const [],
     required bool photoPreuveObligatoire,
+    int? dureeMinutes,
     RepetitionParams? repetition,
   });
 
@@ -56,6 +58,13 @@ abstract class ActivityRepository {
     required String titre,
     List<int>? photo,
     String? commentaireAgent,
+    int? grammesReels,
+    String? motifNourrissage,
+    int? nombreMorts,
+    double? poidsTotalKg,
+    int? nombrePesees,
+    String? produitId,
+    double? quantiteProduit,
   });
 
   Future<int> flushPendingProofs();

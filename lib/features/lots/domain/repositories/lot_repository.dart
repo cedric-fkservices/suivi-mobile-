@@ -25,11 +25,26 @@ abstract class LotRepository {
   Future<Result<void>> closeLot({
     required String id,
     required int effectifFinal,
+    String? affectationId,
+  });
+
+  Future<Result<void>> ajusterEffectif({
+    required String id,
+    required int effectif,
+    String? motif,
   });
 
   Future<Result<void>> calibrerLot({
     required String lotOrigineId,
     required List<CalibrageRepartition> repartitions,
+    int? effectifResteCompte,
+    String? affectationId,
+  });
+
+  Future<Result<void>> affecter({
+    required String lotId,
+    required String emplacementId,
+    required int effectif,
   });
 
   Future<Result<List<FiliereEntity>>> getFilieres();

@@ -34,7 +34,7 @@ class SplashScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const Text(
-              'AquaGestion',
+              'Gestion',
               style: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
                 fontSize: 22,

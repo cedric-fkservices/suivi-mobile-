@@ -1,30 +1,37 @@
 import 'package:equatable/equatable.dart';
 
-enum LocationType {
-  bac,
-  etang,
-  batiment,
-  enclos;
+class LocationType extends Equatable {
+  const LocationType(this.nom);
 
-  static LocationType fromString(String value) {
-    return LocationType.values.firstWhere(
-      (t) => t.name == value,
-      orElse: () => LocationType.bac,
-    );
+  final String nom;
+
+  String get label => nom;
+
+  String get name => nom;
+
+  bool get isBac => _normalise(nom) == 'bac';
+
+  bool get isBatiment => _normalise(nom) == 'batiment';
+
+  static LocationType fromString(String value) => LocationType(value);
+
+  static String _normalise(String valeur) {
+    const accents = {
+      'à': 'a',
+      'â': 'a',
+      'é': 'e',
+      'è': 'e',
+      'ê': 'e',
+      'î': 'i',
+      'ô': 'o',
+      'û': 'u',
+    };
+    final minuscule = valeur.trim().toLowerCase();
+    return minuscule.split('').map((c) => accents[c] ?? c).join();
   }
 
-  String get label {
-    switch (this) {
-      case LocationType.bac:
-        return 'Bac';
-      case LocationType.etang:
-        return 'Étang';
-      case LocationType.batiment:
-        return 'Bâtiment';
-      case LocationType.enclos:
-        return 'Enclos';
-    }
-  }
+  @override
+  List<Object?> get props => [nom];
 }
 
 class LocationEntity extends Equatable {

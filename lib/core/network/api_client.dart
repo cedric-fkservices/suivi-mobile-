@@ -110,10 +110,14 @@ class ApiClient {
   Future<dynamic> post(String path, {Object? body}) =>
       _send('POST', path, body: body);
 
+  Future<dynamic> put(String path, {Object? body}) =>
+      _send('PUT', path, body: body);
+
   Future<dynamic> patch(String path, {Object? body}) =>
       _send('PATCH', path, body: body);
 
-  Future<dynamic> delete(String path) => _send('DELETE', path);
+  Future<dynamic> delete(String path, {Object? body}) =>
+      _send('DELETE', path, body: body);
 
   Future<dynamic> postMultipart(
     String path, {
@@ -183,6 +187,10 @@ class ApiClient {
       );
     } on http.ClientException {
       throw const NetworkException();
+    } on HttpException {
+      throw const NetworkException(
+        "Le serveur a refusé la connexion (protection de l'hébergeur). Réessayez ou contactez l'administrateur.",
+      );
     } on HandshakeException {
       throw const NetworkException(
         'Connexion sécurisée impossible avec le serveur.',
@@ -210,7 +218,7 @@ class ApiClient {
 
     if (status >= 200 && status < 300) return data;
 
-    final message = _message(data);
+    final message = _protectionHebergeur(data) ?? _message(data);
 
     switch (status) {
       case 401:
@@ -232,6 +240,14 @@ class ApiClient {
           message ?? 'Erreur serveur ($status). Réessayez.',
         );
     }
+  }
+
+  String? _protectionHebergeur(dynamic data) {
+    final message = data is Map<String, dynamic> ? data['message'] : null;
+    if (message is String && message.toLowerCase().contains('imunify360')) {
+      return "Le serveur refuse l'application (protection anti-robot de l'hébergeur). Demandez à l'administrateur d'autoriser /api.";
+    }
+    return null;
   }
 
   String? _message(dynamic data) {

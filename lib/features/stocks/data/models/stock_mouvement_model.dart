@@ -15,6 +15,9 @@ class StockMouvementModel extends StockMouvementEntity {
     super.motif,
     required super.dateMouvement,
     required super.auteurId,
+    super.site,
+    super.transfert,
+    super.libelle,
   });
 
   factory StockMouvementModel.fromJson(Map<String, dynamic> map) {
@@ -30,6 +33,9 @@ class StockMouvementModel extends StockMouvementEntity {
       motif: map['motif'] as String?,
       dateMouvement: parseApiDate(map['dateMouvement']) ?? DateTime.now(),
       auteurId: map['auteurId']?.toString() ?? '',
+      site: map['site'] as String?,
+      transfert: map['transfert'] as bool? ?? false,
+      libelle: map['libelle'] as String?,
     );
   }
 
@@ -46,6 +52,9 @@ class StockMouvementModel extends StockMouvementEntity {
       motif: entity.motif,
       dateMouvement: entity.dateMouvement,
       auteurId: entity.auteurId,
+      site: entity.site,
+      transfert: entity.transfert,
+      libelle: entity.libelle,
     );
   }
 }

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/api_providers.dart';
 import '../../../../core/network/api_client.dart';
-import '../../../../core/site/site_providers.dart';
+import '../../../../core/utils/date_heure.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/form_dialog.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -195,10 +195,12 @@ class _DetailBody extends ConsumerWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${_formatNombre(produit.quantiteActuelle)} ${produit.unite}',
+                              produit.quantiteLisible.isNotEmpty
+                                  ? produit.quantiteLisible
+                                  : '${_formatNombre(produit.quantiteActuelle)} ${produit.unite}',
                               style: const TextStyle(
                                 fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 26,
+                                fontSize: 22,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary,
                               ),
@@ -253,6 +255,30 @@ class _DetailBody extends ConsumerWidget {
               ),
             ),
           ),
+          if (produit.parSite.length > 1) ...[
+            const SizedBox(height: 16),
+            _Carte(
+              titre: 'Par site',
+              lignes: [
+                for (final s in produit.parSite) (s.site, s.quantiteLisible),
+              ],
+            ),
+          ],
+          if (produit.arrivages.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _Carte(
+              titre: 'En stock, par achat (sort en premier ce qui périme le plus tôt)',
+              lignes: [
+                for (final a in produit.arrivages)
+                  (
+                    '${produit.parSite.length > 1 ? '${a.site} · ' : ''}${a.quantiteLisible}',
+                    a.dateExpiration == null
+                        ? 'sans péremption'
+                        : '${a.perimeBientot ? '⚠ ' : ''}périme le ${_formatDateLongue(a.dateExpiration!)}',
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           const Text(
             'Derniers mouvements',
@@ -323,10 +349,15 @@ class _MouvementCard extends StatelessWidget {
     final estEntree = mouvement.estEntree;
     final signe = estEntree ? '+' : '−';
     final titre =
-        '${estEntree ? 'Entrée' : 'Sortie'} · $signe${_formatNombre(mouvement.quantite)} ${produit.unite}';
-    final sousTitre = estEntree
-        ? '${produit.fournisseur} · ${_formatDateCourte(mouvement.dateMouvement)}'
-        : '${lotLabel(mouvement.lotDestinataireId)} · ${_formatDateCourte(mouvement.dateMouvement)}';
+        '${mouvement.libelle ?? (estEntree ? 'Entrée' : 'Sortie')} · $signe${_formatNombre(mouvement.quantite)} ${produit.unite}';
+    final origine = mouvement.transfert || mouvement.lotDestinataireId == null
+        ? (mouvement.motif ?? (estEntree ? produit.fournisseur : ''))
+        : lotLabel(mouvement.lotDestinataireId);
+    final sousTitre = [
+      if (origine.isNotEmpty) origine,
+      if (mouvement.site != null) mouvement.site!,
+      _formatDateCourte(mouvement.dateMouvement),
+    ].join(' · ');
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -390,48 +421,76 @@ class _ActionBar extends ConsumerWidget {
 
   final StockProduitEntity produit;
 
-  Future<void> _transferer(BuildContext context, WidgetRef ref) async {
-    final sites = ref.read(sitesProvider).value ?? const <SiteEntity>[];
-    final destination = await showModalBottomSheet<SiteEntity>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(title: Text('Transférer vers quel site ?')),
-            for (final site in sites)
-              ListTile(
-                title: Text(site.nom),
-                subtitle: Text('${site.exploitationNom} · ${site.code}'),
-                onTap: () => Navigator.of(context).pop(site),
-              ),
-          ],
-        ),
+  Future<StockParSite?> _choisirSite(
+    BuildContext context,
+    String titre,
+    List<StockParSite> sites,
+  ) => showModalBottomSheet<StockParSite>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          ListTile(title: Text(titre)),
+          for (final site in sites)
+            ListTile(
+              title: Text(site.site),
+              subtitle: Text(site.quantiteLisible),
+              onTap: () => Navigator.of(context).pop(site),
+            ),
+        ],
       ),
+    ),
+  );
+
+  Future<void> _transferer(BuildContext context, WidgetRef ref) async {
+    final depart = await _choisirSite(
+      context,
+      'Transférer depuis quel site ?',
+      produit.parSite.where((s) => s.quantite > 0).toList(),
     );
-    if (destination == null || !context.mounted) return;
+    if (depart == null || !context.mounted) return;
+
+    final arrivee = await _choisirSite(
+      context,
+      'Vers quel site ?',
+      produit.parSite.where((s) => s.siteId != depart.siteId).toList(),
+    );
+    if (arrivee == null || !context.mounted) return;
 
     final values = await showFormDialog(
       context,
       title: 'Quantité à transférer (${produit.unite})',
-      fields: const [DialogField('Quantité', keyboard: TextInputType.number)],
-      confirmLabel: 'Transférer',
+      fields: const [
+        DialogField('Quantité', keyboard: TextInputType.number),
+        DialogField('Motif (facultatif)', required: false),
+      ],
+      confirmLabel: 'Suivant',
     );
     if (values == null || !context.mounted) return;
+
+    final date = await choisirDateHeure(context);
+    if (date == null || !context.mounted) return;
 
     final client = ref.read(apiClientProvider);
     try {
       await client.post(
         '/stocks-produits/${produit.id}/transfert',
         body: {
-          'site_id': int.parse(destination.id),
+          'site_depart_id': int.parse(depart.siteId),
+          'site_arrivee_id': int.parse(arrivee.siteId),
           'quantite': double.parse(values[0].replaceAll(',', '.')),
+          if (values[1].trim().isNotEmpty) 'motif': values[1].trim(),
+          'date_mouvement': dateHeureLocale(date),
         },
       );
       client.notifyChanged(ApiResources.stocks);
+      ref.invalidate(stockProduitByIdProvider(produit.id));
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Transféré vers ${destination.nom}.')),
+        SnackBar(
+          content: Text('Transféré de ${depart.site} vers ${arrivee.site}.'),
+        ),
       );
     } catch (e) {
       if (!context.mounted) return;
@@ -442,7 +501,7 @@ class _ActionBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plusieursSites = (ref.watch(sitesProvider).value?.length ?? 0) > 1;
+    final plusieursSites = produit.parSite.length > 1;
 
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -492,6 +551,43 @@ class _ActionBar extends ConsumerWidget {
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Carte extends StatelessWidget {
+  const _Carte({required this.titre, required this.lignes});
+
+  final String titre;
+  final List<(String, String)> lignes;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.bgSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderDefault),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              titre,
+              style: const TextStyle(
+                fontFamily: AppTextStyles.fontFamily,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            for (final (gauche, droite) in lignes)
+              _InfoRow(label: gauche, value: droite),
           ],
         ),
       ),

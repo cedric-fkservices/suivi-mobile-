@@ -6,6 +6,7 @@ class PlanningEntree {
   final DateTime heurePrevue;
   final String titre;
   final String? lieu;
+  final String? bac;
   final bool prevue;
   final ActivityEntity? activite;
 
@@ -15,6 +16,7 @@ class PlanningEntree {
     required this.heurePrevue,
     required this.titre,
     this.lieu,
+    this.bac,
     required this.prevue,
     this.activite,
   });

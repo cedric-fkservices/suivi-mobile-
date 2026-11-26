@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Aqua Gestion</string>
+	<string>Gestion</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,9 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>AquaGestion a besoin de l'appareil photo pour joindre une preuve d'exécution à vos activités.</string>
+	<string>L'application a besoin de l'appareil photo pour joindre une preuve d'exécution à vos activités.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>AquaGestion accède à vos photos pour joindre une preuve d'exécution existante à vos activités.</string>
+	<string>L'application accède à vos photos pour joindre une preuve d'exécution existante à vos activités.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

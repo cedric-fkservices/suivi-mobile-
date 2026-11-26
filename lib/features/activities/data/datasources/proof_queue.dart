@@ -8,6 +8,13 @@ class PendingProof {
   final String titre;
   final List<int>? photo;
   final String? commentaire;
+  final int? grammesReels;
+  final String? motifNourrissage;
+  final int? nombreMorts;
+  final double? poidsTotalKg;
+  final int? nombrePesees;
+  final String? produitId;
+  final double? quantiteProduit;
 
   final DateTime realiseeLe;
 
@@ -16,6 +23,13 @@ class PendingProof {
     required this.titre,
     this.photo,
     this.commentaire,
+    this.grammesReels,
+    this.motifNourrissage,
+    this.nombreMorts,
+    this.poidsTotalKg,
+    this.nombrePesees,
+    this.produitId,
+    this.quantiteProduit,
     required this.realiseeLe,
   });
 
@@ -24,6 +38,13 @@ class PendingProof {
     'titre': titre,
     'photo': photo == null ? null : base64Encode(photo!),
     'commentaire': commentaire,
+    'grammesReels': grammesReels,
+    'motifNourrissage': motifNourrissage,
+    'nombreMorts': nombreMorts,
+    'poidsTotalKg': poidsTotalKg,
+    'nombrePesees': nombrePesees,
+    'produitId': produitId,
+    'quantiteProduit': quantiteProduit,
     'realiseeLe': realiseeLe.toIso8601String(),
   };
 
@@ -32,6 +53,13 @@ class PendingProof {
     titre: json['titre'] as String? ?? '',
     photo: json['photo'] == null ? null : base64Decode(json['photo'] as String),
     commentaire: json['commentaire'] as String?,
+    grammesReels: (json['grammesReels'] as num?)?.toInt(),
+    motifNourrissage: json['motifNourrissage'] as String?,
+    nombreMorts: (json['nombreMorts'] as num?)?.toInt(),
+    poidsTotalKg: (json['poidsTotalKg'] as num?)?.toDouble(),
+    nombrePesees: (json['nombrePesees'] as num?)?.toInt(),
+    produitId: json['produitId'] as String?,
+    quantiteProduit: (json['quantiteProduit'] as num?)?.toDouble(),
     realiseeLe: DateTime.parse(json['realiseeLe'] as String),
   );
 }

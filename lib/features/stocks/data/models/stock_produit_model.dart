@@ -14,6 +14,10 @@ class StockProduitModel extends StockProduitEntity {
     required super.prixMoyenUnitaire,
     super.dateExpirationProche,
     required super.dateCreation,
+    super.quantiteLisible,
+    super.poidsUnitaireKg,
+    super.parSite,
+    super.arrivages,
   });
 
   factory StockProduitModel.fromJson(Map<String, dynamic> map) {
@@ -30,6 +34,14 @@ class StockProduitModel extends StockProduitEntity {
       prixMoyenUnitaire: (map['prixMoyenUnitaire'] as num?)?.toDouble() ?? 0.0,
       dateExpirationProche: parseApiDate(map['dateExpirationProche']),
       dateCreation: parseApiDate(map['dateCreation']) ?? DateTime.now(),
+      quantiteLisible: map['quantiteLisible'] as String? ?? '',
+      poidsUnitaireKg: (map['poidsUnitaireKg'] as num?)?.toDouble(),
+      parSite: (map['parSite'] as List<dynamic>? ?? const [])
+          .map((p) => StockParSite.fromJson(p as Map<String, dynamic>))
+          .toList(),
+      arrivages: (map['arrivages'] as List<dynamic>? ?? const [])
+          .map((a) => StockArrivage.fromJson(a as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -45,6 +57,10 @@ class StockProduitModel extends StockProduitEntity {
       prixMoyenUnitaire: entity.prixMoyenUnitaire,
       dateExpirationProche: entity.dateExpirationProche,
       dateCreation: entity.dateCreation,
+      quantiteLisible: entity.quantiteLisible,
+      poidsUnitaireKg: entity.poidsUnitaireKg,
+      parSite: entity.parSite,
+      arrivages: entity.arrivages,
     );
   }
 }

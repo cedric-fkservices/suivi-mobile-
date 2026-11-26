@@ -24,6 +24,9 @@ class StockMouvementEntity extends Equatable {
   final String? motif;
   final DateTime dateMouvement;
   final String auteurId;
+  final String? site;
+  final bool transfert;
+  final String? libelle;
 
   const StockMouvementEntity({
     required this.id,
@@ -37,6 +40,9 @@ class StockMouvementEntity extends Equatable {
     this.motif,
     required this.dateMouvement,
     required this.auteurId,
+    this.site,
+    this.transfert = false,
+    this.libelle,
   });
 
   bool get estEntree => type == TypeMouvement.entree;
@@ -55,5 +61,8 @@ class StockMouvementEntity extends Equatable {
     motif,
     dateMouvement,
     auteurId,
+    site,
+    transfert,
+    libelle,
   ];
 }

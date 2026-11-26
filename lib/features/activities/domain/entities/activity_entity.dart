@@ -41,6 +41,17 @@ class ActivityEntity extends Equatable {
 
   final String? motifRefus;
   final int nbRefus;
+  final int? consigneGrammes;
+  final bool releveMorts;
+  final bool relevePesee;
+  final bool sortieProduit;
+  final bool saisieParPatron;
+
+  /// Minuteur : temps accordé une fois l'activité lancée (null = sans limite).
+  final int? dureeMinutes;
+
+  /// Heure à laquelle l'agent a lancé l'activité.
+  final DateTime? demarreeLe;
 
   final bool enAttenteEnvoi;
 
@@ -68,6 +79,13 @@ class ActivityEntity extends Equatable {
     this.preuveValideeLe,
     this.motifRefus,
     this.nbRefus = 0,
+    this.consigneGrammes,
+    this.releveMorts = false,
+    this.relevePesee = false,
+    this.sortieProduit = false,
+    this.saisieParPatron = false,
+    this.dureeMinutes,
+    this.demarreeLe,
     this.enAttenteEnvoi = false,
   });
 
@@ -82,6 +100,19 @@ class ActivityEntity extends Equatable {
       status == ActivityStatus.realisee &&
       preuveValideeLe == null &&
       !enAttenteEnvoi;
+
+  /// Heure limite du minuteur ; null tant que l'activité n'est pas lancée.
+  DateTime? get limiteLe => dureeMinutes != null && demarreeLe != null
+      ? demarreeLe!.add(Duration(minutes: dureeMinutes!))
+      : null;
+
+  /// Temps qu'il reste à l'agent (négatif si dépassé) ; null sans minuteur lancé.
+  Duration? get tempsRestant => limiteLe?.difference(DateTime.now());
+
+  /// « 45 min », « 1 h 30 » : le temps accordé, lisible.
+  static String libelleDuree(int minutes) => minutes < 60
+      ? '$minutes min'
+      : '${minutes ~/ 60} h${minutes % 60 == 0 ? '' : ' ${(minutes % 60).toString().padLeft(2, '0')}'}';
 
   String get lieu => [lot, emplacement].where((s) => s.isNotEmpty).join(' · ');
 
@@ -115,6 +146,13 @@ class ActivityEntity extends Equatable {
       preuveValideeLe: preuveValideeLe,
       motifRefus: motifRefus,
       nbRefus: nbRefus,
+      consigneGrammes: consigneGrammes,
+      releveMorts: releveMorts,
+      relevePesee: relevePesee,
+      sortieProduit: sortieProduit,
+      saisieParPatron: saisieParPatron,
+      dureeMinutes: dureeMinutes,
+      demarreeLe: demarreeLe,
       enAttenteEnvoi: enAttenteEnvoi ?? this.enAttenteEnvoi,
     );
   }
@@ -144,6 +182,13 @@ class ActivityEntity extends Equatable {
     preuveValideeLe,
     motifRefus,
     nbRefus,
+    consigneGrammes,
+    releveMorts,
+    relevePesee,
+    sortieProduit,
+    saisieParPatron,
+    dureeMinutes,
+    demarreeLe,
     enAttenteEnvoi,
   ];
 }

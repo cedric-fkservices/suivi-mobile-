@@ -12,6 +12,7 @@ abstract class StockRepository {
     required String fournisseur,
     required double prixMoyenUnitaire,
     DateTime? dateExpirationProche,
+    double? poidsUnitaireKg,
   });
 
   Stream<List<StockProduitEntity>> get getProduitsStream;
@@ -27,6 +28,8 @@ abstract class StockRepository {
     DateTime? dateExpiration,
     String? lotDestinataireId,
     String? motif,
+    String? siteId,
+    DateTime? dateMouvement,
   });
 
   Stream<List<StockMouvementEntity>> getMouvementsStream({

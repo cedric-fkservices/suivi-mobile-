@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/utils/date_heure.dart';
 import '../../../../core/widgets/required_label.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -26,6 +27,8 @@ class _StockReceptionScreenState extends ConsumerState<StockReceptionScreen> {
   final _numeroLotController = TextEditingController();
 
   DateTime? _dateExpiration;
+  DateTime _dateReception = DateTime.now();
+  String? _siteId;
   bool _fournisseurPreRempli = false;
   bool _prixPreRempli = false;
 
@@ -86,6 +89,8 @@ class _StockReceptionScreenState extends ConsumerState<StockReceptionScreen> {
                 ? null
                 : _numeroLotController.text.trim(),
             dateExpiration: _dateExpiration,
+            siteId: _siteId,
+            dateMouvement: _dateReception,
           );
 
       if (success && mounted) {
@@ -308,6 +313,32 @@ class _StockReceptionScreenState extends ConsumerState<StockReceptionScreen> {
                             ? 'Sélectionner'
                             : _formatDate(_dateExpiration!),
                         onTap: _pickDateExpiration,
+                      ),
+                      if ((produit?.parSite.length ?? 0) > 1) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _siteId,
+                          decoration: const InputDecoration(
+                            labelText: 'Site qui reçoit',
+                          ),
+                          hint: const Text(
+                            'Site choisi en haut de l’application',
+                          ),
+                          items: [
+                            for (final s in produit!.parSite)
+                              DropdownMenuItem(
+                                value: s.siteId,
+                                child: Text(s.site),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() => _siteId = v),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      ChampDateHeure(
+                        libelle: 'Reçu le',
+                        valeur: _dateReception,
+                        onChanged: (d) => setState(() => _dateReception = d),
                       ),
                       const SizedBox(height: 16),
                       Container(

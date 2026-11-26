@@ -12,6 +12,7 @@ class CreateStockProduitParams {
   final String fournisseur;
   final double prixMoyenUnitaire;
   final DateTime? dateExpirationProche;
+  final double? poidsUnitaireKg;
 
   const CreateStockProduitParams({
     required this.nom,
@@ -22,6 +23,7 @@ class CreateStockProduitParams {
     required this.fournisseur,
     required this.prixMoyenUnitaire,
     this.dateExpirationProche,
+    this.poidsUnitaireKg,
   });
 }
 
@@ -42,6 +44,7 @@ class CreateStockProduitUsecase
       fournisseur: params.fournisseur,
       prixMoyenUnitaire: params.prixMoyenUnitaire,
       dateExpirationProche: params.dateExpirationProche,
+      poidsUnitaireKg: params.poidsUnitaireKg,
     );
   }
 }

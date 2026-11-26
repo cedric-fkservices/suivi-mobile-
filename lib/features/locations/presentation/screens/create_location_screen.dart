@@ -25,7 +25,7 @@ class _CreateLocationScreenState extends ConsumerState<CreateLocationScreen> {
   final _volumeController = TextEditingController();
   final _descriptionController = TextEditingController();
 
-  LocationType _type = LocationType.bac;
+  LocationType? _type;
   bool _disponiblePourNouveauLot = true;
 
   bool get _modification => widget.location != null;
@@ -54,6 +54,12 @@ class _CreateLocationScreenState extends ConsumerState<CreateLocationScreen> {
   }
 
   void _onCreateLocation() async {
+    if (_type == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choisissez un type d\'emplacement.')),
+      );
+      return;
+    }
     if (_formKey.currentState!.validate()) {
       FocusScope.of(context).unfocus();
 
@@ -66,14 +72,14 @@ class _CreateLocationScreenState extends ConsumerState<CreateLocationScreen> {
           ? await controller.updateLocation(
               id: widget.location!.id,
               nom: _nomController.text.trim(),
-              type: _type,
+              type: _type!,
               capaciteMax: capacite,
               volumeMetresCubes: volume,
               description: _descriptionController.text.trim(),
             )
           : await controller.createLocation(
               nom: _nomController.text.trim(),
-              type: _type,
+              type: _type!,
               capaciteMax: capacite,
               volumeMetresCubes: volume,
               description: _descriptionController.text.trim(),
@@ -175,19 +181,29 @@ class _CreateLocationScreenState extends ConsumerState<CreateLocationScreen> {
                       const SizedBox(height: 12),
                       const _FieldLabel('Type', required: true),
                       const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: LocationType.values
-                            .map(
-                              (type) => _TypeChip(
-                                label: type.label,
-                                isActive: _type == type,
-                                onTap: () => setState(() => _type = type),
-                              ),
-                            )
-                            .toList(),
-                      ),
+                      ref
+                          .watch(locationTypesProvider)
+                          .when(
+                            loading: () => const LinearProgressIndicator(),
+                            error: (e, _) => Text('Types indisponibles : $e'),
+                            data: (types) => types.isEmpty
+                                ? const Text(
+                                    'Aucun type : ajoutez-en depuis le site web (« Types d\'emplacement »).',
+                                  )
+                                : Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      for (final type in {...types, ?_type})
+                                        _TypeChip(
+                                          label: type.label,
+                                          isActive: _type == type,
+                                          onTap: () =>
+                                              setState(() => _type = type),
+                                        ),
+                                    ],
+                                  ),
+                          ),
                       const SizedBox(height: 12),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,

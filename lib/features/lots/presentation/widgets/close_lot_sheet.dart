@@ -9,9 +9,12 @@ import '../../domain/entities/lot_entity.dart';
 import '../providers/lot_providers.dart';
 
 class CloseLotSheet extends ConsumerStatefulWidget {
-  const CloseLotSheet({required this.lot, super.key});
+  const CloseLotSheet({required this.lot, this.affectation, super.key});
 
   final LotEntity lot;
+
+  /// Bac récolté ; sans bac, c'est tout le cycle qui est clôturé.
+  final LotAffectation? affectation;
 
   @override
   ConsumerState<CloseLotSheet> createState() => _CloseLotSheetState();
@@ -19,7 +22,10 @@ class CloseLotSheet extends ConsumerStatefulWidget {
 
 class _CloseLotSheetState extends ConsumerState<CloseLotSheet> {
   late final TextEditingController _effectifFinalController =
-      TextEditingController(text: widget.lot.effectifActuel.toString());
+      TextEditingController(
+        text: (widget.affectation?.effectifActuel ?? widget.lot.effectifActuel)
+            .toString(),
+      );
 
   @override
   void dispose() {
@@ -29,9 +35,11 @@ class _CloseLotSheetState extends ConsumerState<CloseLotSheet> {
 
   double get _tauxMortalite {
     final effectifFinal = int.tryParse(_effectifFinalController.text.trim());
-    if (effectifFinal == null || widget.lot.effectifInitial == 0) return 0;
-    final pertes = widget.lot.effectifInitial - effectifFinal;
-    return (pertes / widget.lot.effectifInitial) * 100;
+    final depart =
+        widget.affectation?.effectifActuel ?? widget.lot.effectifInitial;
+    if (effectifFinal == null || depart == 0) return 0;
+    final pertes = depart - effectifFinal;
+    return (pertes / depart) * 100;
   }
 
   Future<void> _onConfirmerCloture() async {
@@ -45,13 +53,21 @@ class _CloseLotSheetState extends ConsumerState<CloseLotSheet> {
 
     final success = await ref
         .read(lotControllerProvider.notifier)
-        .closeLot(id: widget.lot.id, effectifFinal: effectifFinal);
+        .closeLot(
+          id: widget.lot.id,
+          effectifFinal: effectifFinal,
+          affectationId: widget.affectation?.id,
+        );
 
     if (success && mounted) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Cycle ${widget.lot.code} clôturé.'),
+          content: Text(
+            widget.affectation == null
+                ? 'Cycle ${widget.lot.code} clôturé.'
+                : '${widget.affectation!.emplacementNom} récolté.',
+          ),
           backgroundColor: AppColors.textSuccess,
         ),
       );
@@ -87,7 +103,9 @@ class _CloseLotSheetState extends ConsumerState<CloseLotSheet> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Clôturer le cycle ${widget.lot.code} ?',
+                  widget.affectation == null
+                      ? 'Clôturer le cycle ${widget.lot.code} ?'
+                      : 'Récolter ${widget.affectation!.emplacementNom} ?',
                   style: const TextStyle(
                     fontFamily: AppTextStyles.fontFamily,
                     fontSize: 16,
@@ -171,8 +189,11 @@ class _CloseLotSheetState extends ConsumerState<CloseLotSheet> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Action définitive : ${widget.lot.emplacementNom} sera libéré et '
-            'le cycle passera en statut « Clôturé ».',
+            widget.affectation == null
+                ? 'Action définitive : ${widget.lot.emplacementNom} sera libéré et '
+                      'le cycle passera en statut « Clôturé ».'
+                : 'Action définitive : ${widget.affectation!.emplacementNom} sera libéré. '
+                      'Le cycle se clôture avec son dernier bac.',
             style: const TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               fontSize: 12,

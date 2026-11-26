@@ -1,3 +1,4 @@
+import '../../../patron/presentation/fiche_bac_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -114,13 +115,9 @@ class _LocationsScreenState extends ConsumerState<LocationsScreen> {
                   final visible = switch (_filter) {
                     _LocationFilter.tous => locations,
                     _LocationFilter.bacs =>
-                      locations
-                          .where((l) => l.type == LocationType.bac)
-                          .toList(),
+                      locations.where((l) => l.type.isBac).toList(),
                     _LocationFilter.batiments =>
-                      locations
-                          .where((l) => l.type == LocationType.batiment)
-                          .toList(),
+                      locations.where((l) => l.type.isBatiment).toList(),
                   };
 
                   if (visible.isEmpty) {
@@ -207,7 +204,7 @@ class _LocationCard extends StatelessWidget {
   final LocationEntity location;
 
   (String, Color, Color) get _statut {
-    if (location.type == LocationType.batiment) {
+    if (location.type.isBatiment) {
       return ('—', AppColors.bgNeutralSubtle, AppColors.textSecondary);
     }
     if (location.disponiblePourNouveauLot) {
@@ -217,7 +214,7 @@ class _LocationCard extends StatelessWidget {
   }
 
   Color get _iconBg {
-    if (location.type == LocationType.batiment) {
+    if (location.type.isBatiment) {
       return AppColors.bgNeutralSubtle;
     }
     return location.disponiblePourNouveauLot
@@ -226,7 +223,7 @@ class _LocationCard extends StatelessWidget {
   }
 
   Color get _iconFg {
-    if (location.type == LocationType.batiment) {
+    if (location.type.isBatiment) {
       return AppColors.iconNeutral;
     }
     return location.disponiblePourNouveauLot
@@ -237,7 +234,7 @@ class _LocationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (statutLabel, statutBg, statutFg) = _statut;
-    final sousTitre = location.type == LocationType.batiment
+    final sousTitre = location.type.isBatiment
         ? location.description
         : '${location.type.label} · ${location.capaciteMax} animaux max';
 
@@ -342,6 +339,12 @@ class _LocationCard extends StatelessWidget {
           children: [
             ListTile(title: Text(location.nom, style: AppTextStyles.headingMd)),
             ListTile(
+              leading: const Icon(Icons.dashboard_outlined),
+              title: const Text('Fiche du bac'),
+              subtitle: const Text('Cycle, historique, morts, pesées, activités'),
+              onTap: () => Navigator.of(context).pop('fiche'),
+            ),
+            ListTile(
               leading: const Icon(Icons.edit_outlined),
               title: const Text('Modifier'),
               onTap: () => Navigator.of(context).pop('modifier'),
@@ -362,6 +365,15 @@ class _LocationCard extends StatelessWidget {
       ),
     );
     if (!context.mounted || action == null) return;
+
+    if (action == 'fiche') {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FicheBacScreen(emplacementId: location.id),
+        ),
+      );
+      return;
+    }
 
     if (action == 'modifier') {
       await Navigator.of(context).push(

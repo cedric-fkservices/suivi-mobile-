@@ -52,7 +52,9 @@ class ActivityRepositoryImpl implements ActivityRepository {
     String? emplacementId,
     required DateTime heurePrevue,
     required String agentId,
+    List<String> autresAgentIds = const [],
     required bool photoPreuveObligatoire,
+    int? dureeMinutes,
     RepetitionParams? repetition,
   }) => _run(
     () => remoteDataSource.createActivity(
@@ -63,7 +65,9 @@ class ActivityRepositoryImpl implements ActivityRepository {
       emplacementId: emplacementId,
       heurePrevue: heurePrevue,
       agentId: agentId,
+      autresAgentIds: autresAgentIds,
       photoPreuveObligatoire: photoPreuveObligatoire,
+      dureeMinutes: dureeMinutes,
       repetition: repetition,
     ),
     'Une erreur inattendue est survenue lors de la création de l\'activité.',
@@ -170,6 +174,13 @@ class ActivityRepositoryImpl implements ActivityRepository {
     required String titre,
     List<int>? photo,
     String? commentaireAgent,
+    int? grammesReels,
+    String? motifNourrissage,
+    int? nombreMorts,
+    double? poidsTotalKg,
+    int? nombrePesees,
+    String? produitId,
+    double? quantiteProduit,
   }) async {
     final realiseeLe = DateTime.now();
     try {
@@ -177,6 +188,13 @@ class ActivityRepositoryImpl implements ActivityRepository {
         id: id,
         photo: photo,
         commentaireAgent: commentaireAgent,
+        grammesReels: grammesReels,
+        motifNourrissage: motifNourrissage,
+        nombreMorts: nombreMorts,
+        poidsTotalKg: poidsTotalKg,
+        nombrePesees: nombrePesees,
+        produitId: produitId,
+        quantiteProduit: quantiteProduit,
       );
       return const Success(ProofSubmission.envoyee);
     } on NetworkException {
@@ -186,6 +204,13 @@ class ActivityRepositoryImpl implements ActivityRepository {
           titre: titre,
           photo: photo,
           commentaire: commentaireAgent,
+          grammesReels: grammesReels,
+          motifNourrissage: motifNourrissage,
+          nombreMorts: nombreMorts,
+          poidsTotalKg: poidsTotalKg,
+          nombrePesees: nombrePesees,
+          produitId: produitId,
+          quantiteProduit: quantiteProduit,
           realiseeLe: realiseeLe,
         ),
       );
@@ -223,6 +248,13 @@ class ActivityRepositoryImpl implements ActivityRepository {
             photo: preuve.photo,
             commentaireAgent: preuve.commentaire,
             realiseeLe: preuve.realiseeLe,
+            grammesReels: preuve.grammesReels,
+            motifNourrissage: preuve.motifNourrissage,
+            nombreMorts: preuve.nombreMorts,
+            poidsTotalKg: preuve.poidsTotalKg,
+            nombrePesees: preuve.nombrePesees,
+            produitId: preuve.produitId,
+            quantiteProduit: preuve.quantiteProduit,
           );
           await proofQueue.remove(preuve.activityId);
         } on NetworkException {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/utils/date_heure.dart';
 import '../../../../core/widgets/required_label.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -32,6 +33,8 @@ class _StockSortieScreenState extends ConsumerState<StockSortieScreen> {
   String? _lotDestinataireId;
   String? _lotDestinataireLabel;
   String? _motif;
+  String? _siteId;
+  DateTime _date = DateTime.now();
 
   @override
   void dispose() {
@@ -132,6 +135,8 @@ class _StockSortieScreenState extends ConsumerState<StockSortieScreen> {
             ),
             lotDestinataireId: _lotDestinataireId,
             motif: _motif,
+            siteId: _siteId,
+            dateMouvement: _date,
           );
 
       if (success && mounted) {
@@ -239,7 +244,7 @@ class _StockSortieScreenState extends ConsumerState<StockSortieScreen> {
                       if (produit != null) ...[
                         const SizedBox(height: 4),
                         Text(
-                          'Disponible : ${_formatNombre(produit.quantiteActuelle)} ${produit.unite}',
+                          'Disponible : ${produit.quantiteLisible.isNotEmpty ? produit.quantiteLisible : '${_formatNombre(produit.quantiteActuelle)} ${produit.unite}'}',
                           style: const TextStyle(
                             fontFamily: AppTextStyles.fontFamily,
                             fontSize: 11,
@@ -260,6 +265,32 @@ class _StockSortieScreenState extends ConsumerState<StockSortieScreen> {
                       _SelectorField(
                         value: _motif ?? 'Sélectionner',
                         onTap: _pickMotif,
+                      ),
+                      if ((produit?.parSite.length ?? 0) > 1) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _siteId,
+                          decoration: const InputDecoration(
+                            labelText: 'Sortir du stock de',
+                          ),
+                          hint: const Text(
+                            'Site choisi en haut de l’application',
+                          ),
+                          items: [
+                            for (final s in produit!.parSite)
+                              DropdownMenuItem(
+                                value: s.siteId,
+                                child: Text('${s.site} (${s.quantiteLisible})'),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() => _siteId = v),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      ChampDateHeure(
+                        libelle: 'Sorti le',
+                        valeur: _date,
+                        onChanged: (d) => setState(() => _date = d),
                       ),
                       const SizedBox(height: 12),
                       _FieldLabel(

@@ -8,8 +8,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/stock_produit_entity.dart';
 import '../providers/stock_providers.dart';
 
-const _unitesDisponibles = ['kg', 'g', 'L', 'doses', 'flacons', 'unités'];
-
 class CreateStockProduitScreen extends ConsumerStatefulWidget {
   const CreateStockProduitScreen({super.key});
 
@@ -26,9 +24,12 @@ class _CreateStockProduitScreenState
   final _seuilController = TextEditingController();
   final _fournisseurController = TextEditingController();
   final _prixController = TextEditingController();
+  final _poidsController = TextEditingController(
+    text: poidsSacParDefautKg.toStringAsFixed(0),
+  );
 
   CategorieProduit _categorie = CategorieProduit.aliments;
-  String? _unite;
+  String? _unite = 'sac';
   DateTime? _dateExpiration;
 
   static const _mois = [
@@ -56,8 +57,12 @@ class _CreateStockProduitScreenState
     _seuilController.dispose();
     _fournisseurController.dispose();
     _prixController.dispose();
+    _poidsController.dispose();
     super.dispose();
   }
+
+  /// Une unité qui n'est pas elle-même un poids : son poids sert à sortir les rations du stock (25 kg pour un sac).
+  bool get _demandePoids => _unite != null && !['kg', 'g'].contains(_unite);
 
   Future<void> _pickUnite() async {
     final selected = await showModalBottomSheet<String>(
@@ -66,16 +71,23 @@ class _CreateStockProduitScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final unite in _unitesDisponibles)
+            for (final unite in unitesProduit.entries)
               ListTile(
-                title: Text(unite),
-                onTap: () => Navigator.of(context).pop(unite),
+                title: Text(unite.value),
+                onTap: () => Navigator.of(context).pop(unite.key),
               ),
           ],
         ),
       ),
     );
-    if (selected != null) setState(() => _unite = selected);
+    if (selected != null) {
+      setState(() {
+        _unite = selected;
+        _poidsController.text = selected == 'sac'
+            ? poidsSacParDefautKg.toStringAsFixed(0)
+            : '';
+      });
+    }
   }
 
   Future<void> _pickDateExpiration() async {
@@ -117,6 +129,11 @@ class _CreateStockProduitScreenState
               _prixController.text.trim().replaceAll(',', '.'),
             ),
             dateExpirationProche: _dateExpiration,
+            poidsUnitaireKg: _demandePoids
+                ? double.tryParse(
+                    _poidsController.text.trim().replaceAll(',', '.'),
+                  )
+                : null,
           );
 
       if (success && mounted) {
@@ -267,7 +284,9 @@ class _CreateStockProduitScreenState
                                 const _FieldLabel('Unité', required: true),
                                 const SizedBox(height: 6),
                                 _SelectorField(
-                                  value: _unite ?? 'Sélectionner',
+                                  value: _unite == null
+                                      ? 'Sélectionner'
+                                      : unitesProduit[_unite] ?? _unite!,
                                   onTap: _pickUnite,
                                 ),
                               ],
@@ -275,6 +294,24 @@ class _CreateStockProduitScreenState
                           ),
                         ],
                       ),
+                      if (_demandePoids) ...[
+                        const SizedBox(height: 12),
+                        _FieldLabel(
+                          'Poids d’un ${unitesProduit[_unite]?.toLowerCase() ?? _unite} (kg)',
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _poidsController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: '25',
+                            helperText:
+                                'Sert à sortir les rations (en kg) du stock.',
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       const _FieldLabel("Seuil d'alerte", required: true),
                       const SizedBox(height: 6),

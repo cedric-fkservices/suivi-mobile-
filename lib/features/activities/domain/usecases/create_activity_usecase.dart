@@ -12,7 +12,9 @@ class CreateActivityParams {
   final String? emplacementId;
   final DateTime heurePrevue;
   final String agentId;
+  final List<String> autresAgentIds;
   final bool photoPreuveObligatoire;
+  final int? dureeMinutes;
 
   final RepetitionParams? repetition;
 
@@ -21,10 +23,12 @@ class CreateActivityParams {
     required this.titre,
     required this.instructions,
     required this.agentId,
+    this.autresAgentIds = const [],
     this.emplacementId,
     required this.heurePrevue,
     this.lotId,
     required this.photoPreuveObligatoire,
+    this.dureeMinutes,
     this.repetition,
   });
 }
@@ -45,7 +49,9 @@ class CreateActivityUsecase
       emplacementId: params.emplacementId,
       heurePrevue: params.heurePrevue,
       agentId: params.agentId,
+      autresAgentIds: params.autresAgentIds,
       photoPreuveObligatoire: params.photoPreuveObligatoire,
+      dureeMinutes: params.dureeMinutes,
       repetition: params.repetition,
     );
   }
