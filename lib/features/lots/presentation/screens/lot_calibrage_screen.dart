@@ -29,6 +29,13 @@ const _categories = [
   _Categorie(label: 'Gros', badge: '> 100 g', suffixe: 'G'),
 ];
 
+/// Tri simple : on prend une quantité dans le bac et on la met dans d'autres bacs, sans tri par taille.
+const _categoriesTri = [
+  _Categorie(label: 'Premier bac', badge: 'Tri', suffixe: ''),
+  _Categorie(label: 'Deuxième bac', badge: 'Tri', suffixe: ''),
+  _Categorie(label: 'Troisième bac', badge: 'Tri', suffixe: ''),
+];
+
 class LotCalibrageScreen extends ConsumerStatefulWidget {
   const LotCalibrageScreen({required this.lot, this.affectation, super.key});
 
@@ -48,6 +55,9 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
     TextEditingController(),
   ];
   final _resteCompteController = TextEditingController();
+  bool _tri = false;
+
+  List<_Categorie> get _liste => _tri ? _categoriesTri : _categories;
   final List<String?> _destinationIds = [null, null, null];
   final List<String?> _destinationNoms = [null, null, null];
 
@@ -153,14 +163,14 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
   void _onEnregistrer() async {
     final repartitions = <CalibrageRepartition>[];
 
-    for (var i = 0; i < _categories.length; i++) {
+    for (var i = 0; i < _liste.length; i++) {
       final effectif = int.tryParse(_effectifControllers[i].text.trim()) ?? 0;
       if (effectif <= 0) continue;
       if (_destinationIds[i] == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Sélectionnez une destination pour "${_categories[i].label}".',
+              'Sélectionnez une destination pour "${_liste[i].label}".',
             ),
           ),
         );
@@ -170,7 +180,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
         CalibrageRepartition(
           emplacementId: _destinationIds[i]!,
           effectif: effectif,
-          codeSuffixe: _categories[i].suffixe,
+          codeSuffixe: _liste[i].suffixe,
         ),
       );
     }
@@ -186,19 +196,49 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
       return;
     }
 
-    final success = await ref
-        .read(lotControllerProvider.notifier)
-        .calibrerLot(
-          lotOrigineId: widget.lot.id,
-          affectationId: widget.affectation?.id,
-          repartitions: repartitions,
-          effectifResteCompte: int.tryParse(_resteCompteController.text.trim()),
+    var success = false;
+    if (_tri) {
+      final affectationId = widget.affectation?.id;
+      if (affectationId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ouvrez le tri depuis le bac qui contient les poissons.'),
+          ),
         );
+        return;
+      }
+      try {
+        await ref.read(lotRemoteDataSourceProvider).trierLot(
+          lotId: widget.lot.id,
+          affectationId: affectationId,
+          repartitions: repartitions,
+        );
+        success = true;
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        return;
+      }
+    } else {
+      success = await ref
+          .read(lotControllerProvider.notifier)
+          .calibrerLot(
+            lotOrigineId: widget.lot.id,
+            affectationId: widget.affectation?.id,
+            repartitions: repartitions,
+            effectifResteCompte: int.tryParse(_resteCompteController.text.trim()),
+          );
+    }
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Séance de répartition enregistrée !'),
+        SnackBar(
+          content: Text(_tri ? 'Tri enregistré !' : 'Séance de répartition enregistrée !'),
           backgroundColor: AppColors.textSuccess,
         ),
       );
@@ -311,9 +351,41 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Répartition par taille',
-                      style: TextStyle(
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          label: Text('Calibrage'),
+                          icon: Icon(Icons.straighten),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          label: Text('Tri'),
+                          icon: Icon(Icons.swap_horiz),
+                        ),
+                      ],
+                      selected: {_tri},
+                      onSelectionChanged: (s) => setState(() {
+                        _tri = s.first;
+                        _destinationIds.fillRange(0, 3, null);
+                        _destinationNoms.fillRange(0, 3, null);
+                      }),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _tri
+                          ? 'Tri : vous prenez une quantité de poissons dans le bac et la mettez dans d\'autres bacs. Pas de recomptage, la mortalité du bac ne repart pas à zéro.'
+                          : 'Calibrage : tri par taille, avec recomptage facultatif. Une nouvelle phase commence et la mortalité repart à zéro.',
+                      style: const TextStyle(
+                        fontFamily: AppTextStyles.fontFamily,
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      _tri ? 'Où mettre les poissons' : 'Répartition par taille',
+                      style: const TextStyle(
                         fontFamily: AppTextStyles.fontFamily,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -321,9 +393,9 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    for (var i = 0; i < _categories.length; i++) ...[
+                    for (var i = 0; i < _liste.length; i++) ...[
                       _CategorieCard(
-                        categorie: _categories[i],
+                        categorie: _liste[i],
                         effectifController: _effectifControllers[i],
                         destinationNom: _destinationNoms[i],
                         onPickDestination: () => _pickDestination(i),
@@ -370,7 +442,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
                         ],
                       ),
                     ),
-                    if (reste > 0) ...[
+                    if (reste > 0 && !_tri) ...[
                       const SizedBox(height: 16),
                       const Text(
                         "Effectif compté dans le bac d'origine (facultatif)",
@@ -410,7 +482,7 @@ class _LotCalibrageScreenState extends ConsumerState<LotCalibrageScreen> {
                             color: AppColors.textInverse,
                           ),
                         )
-                      : const Text('Enregistrer la séance'),
+                      : const Text('Enregistrer'),
                 ),
               ),
             ),

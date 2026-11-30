@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/patron_service.dart';
+import 'historique_screen.dart';
 import 'patron_providers.dart';
 import 'widgets/ecran_patron.dart';
 
@@ -32,7 +33,7 @@ class FicheBacScreen extends ConsumerWidget {
         valeur: fiche,
         builder: (f) => RefreshIndicator(
           onRefresh: () async => ref.refresh(ficheBacProvider(emplacementId).future),
-          child: _Corps(f: f),
+          child: _Corps(f: f, emplacementId: emplacementId),
         ),
       ),
     );
@@ -40,9 +41,10 @@ class FicheBacScreen extends ConsumerWidget {
 }
 
 class _Corps extends StatelessWidget {
-  const _Corps({required this.f});
+  const _Corps({required this.f, required this.emplacementId});
 
   final Json f;
+  final String emplacementId;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +72,22 @@ class _Corps extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
         Text('${f['type'] ?? ''}', style: styleDetail),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => HistoriqueScreen.bac(
+                  emplacementId: emplacementId,
+                  titre: 'Historique · ${f['nom'] ?? 'bac'}',
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.history, size: 18),
+            label: const Text('Historique du bac'),
+          ),
+        ),
         const SizedBox(height: 8),
         section(
           'Cycle actuel',
@@ -109,7 +127,11 @@ class _Corps extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   '${h['cycle']} · du ${_jour(h['debut'] as String?)} ${h['fin'] == null ? '(en cours)' : 'au ${_jour(h['fin'] as String?)}'}\n'
-                  '${h['effectifInitial']} au départ${h['recolte'] != null ? ', ${h['recolte']} récoltés' : ''}${h['origine'] == 'calibrage' ? ' · issu d\'un calibrage' : ''}',
+                  '${h['effectifInitial']} au départ${h['recolte'] != null ? ', ${h['recolte']} récoltés' : ''}${switch ('${h['origine']}') {
+                    'calibrage' => ' · issu d\'un calibrage',
+                    'tri' => ' · issu d\'un tri',
+                    _ => '',
+                  }}',
                   style: styleDetail,
                 ),
               ),

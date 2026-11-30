@@ -34,3 +34,21 @@ final filieresProvider = FutureProvider.autoDispose<List<Json>>(
 final typesEmplacementProvider = FutureProvider.autoDispose<List<Json>>(
   (ref) => ref.watch(patronServiceProvider).typesEmplacement(),
 );
+
+final ventesProvider = FutureProvider.autoDispose.family<Json, String>(
+  (ref, paiement) => ref
+      .watch(patronServiceProvider)
+      .ventes(paiement: paiement.isEmpty ? null : paiement),
+);
+
+final bacsVendablesProvider = FutureProvider.autoDispose<List<Json>>(
+  (ref) => ref.watch(patronServiceProvider).bacsVendables(),
+);
+
+final historiqueCycleProvider = FutureProvider.autoDispose.family<Json, String>(
+  (ref, id) => ref.watch(patronServiceProvider).historiqueCycle(id),
+);
+
+final historiqueBacProvider = FutureProvider.autoDispose.family<Json, String>(
+  (ref, id) => ref.watch(patronServiceProvider).historiqueBac(id),
+);

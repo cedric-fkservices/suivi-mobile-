@@ -9,6 +9,8 @@ import '../widgets/affecter_sheet.dart';
 import '../widgets/ajuster_effectif_sheet.dart';
 import '../widgets/close_lot_sheet.dart';
 import '../widgets/croissance_section.dart';
+import '../../../patron/presentation/historique_screen.dart';
+import '../../../patron/presentation/ventes_screen.dart';
 import 'lot_calibrage_screen.dart';
 
 const _mois = [
@@ -260,6 +262,22 @@ class _DetailBody extends StatelessWidget {
           _BacsSection(lot: lot),
           const SizedBox(height: 16),
           CroissanceSection(lotId: lot.id),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => HistoriqueScreen.cycle(
+                    lotId: lot.id,
+                    titre: 'Historique · ${lot.code}',
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.history, size: 20),
+              label: const Text('Historique et bilan du cycle'),
+            ),
+          ),
           if (lot.isActif) ...[
             const SizedBox(height: 16),
             SizedBox(
@@ -398,17 +416,15 @@ class _BacsSection extends StatelessWidget {
                             ),
                           ),
                           icon: const Icon(Icons.call_split, size: 18),
-                          label: const Text('Répartir'),
+                          label: const Text('Calibrer / trier'),
                         ),
                       TextButton.icon(
-                        onPressed: () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          builder: (context) =>
-                              CloseLotSheet(lot: lot, affectation: bac),
+                        onPressed: () => ouvrirVente(
+                          context,
+                          affectationId: bac.id,
                         ),
                         icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                        label: const Text('Récolter'),
+                        label: const Text('Récolter / vendre'),
                       ),
                     ],
                   ),

@@ -19,6 +19,66 @@ class PatronService {
   Future<Json> ficheBac(String emplacementId) async =>
       await _client.get('/locations/$emplacementId/fiche') as Json;
 
+  // --- Ventes au kilo
+  Future<Json> ventes({String? paiement, String? cycleId}) async =>
+      unwrap<Json>(
+        await _client.get(
+          '/ventes',
+          query: {'paiement': ?paiement, 'cycle_id': ?cycleId},
+        ),
+      );
+
+  Future<List<Json>> bacsVendables() async =>
+      _liste(await _client.get('/ventes/bacs'));
+
+  Future<void> vendre({
+    required String affectationId,
+    required int nombrePoissons,
+    double? poidsKg,
+    double? prixKg,
+    String? client,
+    double? montantPaye,
+    bool recolteComplete = false,
+  }) async => _client.post(
+    '/ventes',
+    body: {
+      'affectation_id': int.parse(affectationId),
+      'nombre_poissons': nombrePoissons,
+      'poids_kg': ?poidsKg,
+      'prix_kg': ?prixKg,
+      if (client != null && client.trim().isNotEmpty) 'client': client.trim(),
+      'montant_paye': ?montantPaye,
+      'recolte_complete': recolteComplete,
+    },
+  );
+
+  Future<void> corrigerVente(
+    String id, {
+    required double poidsKg,
+    required double prixKg,
+    String? client,
+  }) async => _client.patch(
+    '/ventes/$id',
+    body: {
+      'poids_kg': poidsKg,
+      'prix_kg': prixKg,
+      'client': client?.trim() ?? '',
+    },
+  );
+
+  Future<void> encaisser(String id, double montant) async =>
+      _client.post('/ventes/$id/paiements', body: {'montant': montant});
+
+  Future<void> annulerVente(String id, String motif) async =>
+      _client.post('/ventes/$id/annuler', body: {'motif': motif.trim()});
+
+  // --- Historique d'un cycle ou d'un bac
+  Future<Json> historiqueCycle(String lotId) async =>
+      unwrap<Json>(await _client.get('/lots/$lotId/historique'));
+
+  Future<Json> historiqueBac(String emplacementId) async =>
+      unwrap<Json>(await _client.get('/locations/$emplacementId/historique'));
+
   // --- Repas par emplacement
   Future<List<Json>> rations() async => _liste(await _client.get('/rations'));
 

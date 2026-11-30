@@ -42,6 +42,13 @@ abstract class LotRemoteDataSource {
     String? affectationId,
   });
 
+  /// Tri simple : une quantité prise dans un bac et mise dans d'autres bacs, sans recomptage ni nouvelle phase.
+  Future<void> trierLot({
+    required String lotId,
+    required String affectationId,
+    required List<CalibrageRepartition> repartitions,
+  });
+
   Future<void> affecter({
     required String lotId,
     required String emplacementId,
@@ -185,6 +192,25 @@ class LotRemoteDataSourceImpl implements LotRemoteDataSource {
             },
         ],
         'effectif_reste_compte': ?effectifResteCompte,
+      },
+    );
+    _changed();
+  }
+
+  @override
+  Future<void> trierLot({
+    required String lotId,
+    required String affectationId,
+    required List<CalibrageRepartition> repartitions,
+  }) async {
+    await client.post(
+      '/lots/$lotId/tri',
+      body: {
+        'affectation_id': int.parse(affectationId),
+        'repartitions': [
+          for (final r in repartitions)
+            {'emplacement_id': r.emplacementId, 'effectif': r.effectif},
+        ],
       },
     );
     _changed();

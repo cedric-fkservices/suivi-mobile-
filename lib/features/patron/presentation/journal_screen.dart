@@ -193,6 +193,20 @@ class _Contenu extends StatelessWidget {
         ],
       ),
       (
+        'Tris',
+        [
+          for (final e in l('tris'))
+            '${e['heure'] == null ? '' : '${e['heure']} · '}${bac(e)} vers ${e['vers']}',
+        ],
+      ),
+      (
+        'Ventes',
+        [
+          for (final e in l('ventes'))
+            '${e['heure']} · ${bac(e)} : ${e['nombre']} poissons, ${e['kg']} kg, ${e['montant']} FCFA${(e['client'] ?? '').toString().isEmpty ? '' : ' · ${e['client']}'} (${e['paiement']})',
+        ],
+      ),
+      (
         'Mises en charge',
         [
           for (final e in l('mises_en_charge'))

@@ -12,6 +12,8 @@ import 'package:aqua_gestion/features/activities/data/repositories/activity_repo
 import 'package:aqua_gestion/features/activities/domain/entities/activity_entity.dart';
 import 'package:aqua_gestion/features/activities/domain/repositories/activity_repository.dart';
 import 'package:aqua_gestion/features/lots/data/datasources/lot_remote_data_source.dart';
+import 'package:aqua_gestion/features/lots/domain/entities/calibrage_repartition.dart';
+import 'package:aqua_gestion/features/patron/data/patron_service.dart';
 import 'package:aqua_gestion/features/stocks/data/datasources/stock_remote_data_source.dart';
 import 'package:aqua_gestion/features/stocks/domain/entities/stock_produit_entity.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -353,6 +355,43 @@ void main() {
       throwsA(isA<ValidationException>()),
     );
     expect(requetes, ['DELETE /api/lots/3', 'DELETE /api/lots/9']);
+  });
+
+  test('tri et vente : routes et corps envoyés au serveur', () async {
+    final envois = <String>[];
+    final client = clientAvec(
+      MockClient((request) async {
+        envois.add('${request.method} ${request.url.path} ${request.body}');
+        return http.Response(jsonEncode({'data': {}}), 200);
+      }),
+    );
+
+    await LotRemoteDataSourceImpl(client: client).trierLot(
+      lotId: '4',
+      affectationId: '7',
+      repartitions: const [
+        CalibrageRepartition(emplacementId: '2', effectif: 150, codeSuffixe: ''),
+      ],
+    );
+    await PatronService(client).vendre(
+      affectationId: '7',
+      nombrePoissons: 100,
+      poidsKg: 50,
+      prixKg: 1500,
+      montantPaye: 25000,
+    );
+    await PatronService(client).encaisser('9', 50000);
+
+    expect(envois[0], startsWith('POST /api/lots/4/tri '));
+    expect(jsonDecode(envois[0].split(' ').skip(2).join(' ')), {
+      'affectation_id': 7,
+      'repartitions': [
+        {'emplacement_id': '2', 'effectif': 150},
+      ],
+    });
+    expect(envois[1], startsWith('POST /api/ventes '));
+    expect(envois[1], contains('"montant_paye":25000'));
+    expect(envois[2], startsWith('POST /api/ventes/9/paiements '));
   });
 
   test(

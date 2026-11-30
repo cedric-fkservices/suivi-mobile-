@@ -9,6 +9,7 @@ import 'package:aqua_gestion/features/auth/presentation/providers/auth_providers
 import 'package:aqua_gestion/features/patron/presentation/journal_screen.dart';
 import 'package:aqua_gestion/features/patron/presentation/parametres_screens.dart';
 import 'package:aqua_gestion/features/patron/presentation/rations_screen.dart';
+import 'package:aqua_gestion/features/patron/presentation/ventes_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +72,13 @@ class MoreScreen extends ConsumerWidget {
                         label: 'Alimentation et repas',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const RationsScreen()),
+                        ),
+                      ),
+                      _MenuItem(
+                        icon: Icons.sell_outlined,
+                        label: 'Ventes',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const VentesScreen()),
                         ),
                       ),
                       _MenuItem(
