@@ -11,6 +11,13 @@ import 'widgets/ecran_patron.dart';
 class RationsScreen extends ConsumerWidget {
   const RationsScreen({super.key});
 
+  /// Texte des bols (« 3 bols de 500 g + 3 bols de 100 g ») quand le patron a défini ses bols, sinon rien.
+  static String _texteBols(Object? repas) {
+    final bols = repas is Map ? repas['bols'] : null;
+    final texte = bols is Map ? bols['texte'] as String? : null;
+    return texte == null || texte.isEmpty ? '' : '\n$texte';
+  }
+
   Future<void> _agir(
     BuildContext context,
     WidgetRef ref,
@@ -111,7 +118,8 @@ class RationsScreen extends ConsumerWidget {
                               Chip(
                                 visualDensity: VisualDensity.compact,
                                 label: Text(
-                                  '${m['heure']} · ${m['part']} % · ${m['grammes']} g',
+                                  '${m['heure']} · ${m['part']} % · ${m['grammes']} g'
+                                  '${_texteBols(m)}',
                                   style: styleDetail.copyWith(
                                     color: AppColors.textPrimary,
                                   ),

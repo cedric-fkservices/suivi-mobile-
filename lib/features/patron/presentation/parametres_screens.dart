@@ -94,6 +94,18 @@ class ParametresScreen extends StatelessWidget {
 
 // ---------------------------------------------------------------------------------------------------------------
 
+/// « 100, 500 ; 25 » → [500, 100, 25] : entiers positifs, sans doublon, du plus grand au plus petit.
+List<int> tailleBols(String saisie) {
+  final tailles = RegExp(r'\d+')
+      .allMatches(saisie)
+      .map((m) => int.parse(m.group(0)!))
+      .where((g) => g > 0 && g <= 50000)
+      .toSet()
+      .toList()
+    ..sort((a, b) => b.compareTo(a));
+  return tailles.take(10).toList();
+}
+
 class ReglagesScreen extends ConsumerStatefulWidget {
   const ReglagesScreen({super.key});
 
@@ -103,6 +115,7 @@ class ReglagesScreen extends ConsumerStatefulWidget {
 
 class _ReglagesState extends ConsumerState<ReglagesScreen> {
   final _champs = <String, TextEditingController>{};
+  final _bols = TextEditingController();
   bool _initialise = false;
   bool _envoi = false;
   String? _erreur;
@@ -132,6 +145,9 @@ class _ReglagesState extends ConsumerState<ReglagesScreen> {
     for (final cle in _libelles.keys) {
       _champs[cle] = TextEditingController(text: '${valeurs[cle]}');
     }
+    _bols.text = [
+      for (final b in (valeurs['bols'] as List? ?? const [])) '$b',
+    ].join(', ');
   }
 
   @override
@@ -139,6 +155,7 @@ class _ReglagesState extends ConsumerState<ReglagesScreen> {
     for (final c in _champs.values) {
       c.dispose();
     }
+    _bols.dispose();
     super.dispose();
   }
 
@@ -151,6 +168,7 @@ class _ReglagesState extends ConsumerState<ReglagesScreen> {
       await ref.read(patronServiceProvider).enregistrerReglages({
         for (final e in _champs.entries)
           e.key: num.tryParse(e.value.text.trim().replaceAll(',', '.')),
+        'bols': tailleBols(_bols.text),
       });
       ref.invalidate(reglagesProvider);
       if (!mounted) return;
@@ -191,6 +209,19 @@ class _ReglagesState extends ConsumerState<ReglagesScreen> {
                 ),
                 const SizedBox(height: 14),
               ],
+              TextField(
+                controller: _bols,
+                keyboardType: TextInputType.text,
+                decoration: const InputDecoration(
+                  labelText: 'Bols doseurs (g)',
+                  hintText: '25, 50, 100, 500',
+                  helperText:
+                      'Tailles de vos bols, séparées par des virgules. Les agents voient '
+                      'alors chaque repas en bols (1 800 g = 3 bols de 500 g + 3 bols de 100 g).',
+                  helperMaxLines: 4,
+                ),
+              ),
+              const SizedBox(height: 14),
               if (_erreur != null)
                 Text(
                   _erreur!,

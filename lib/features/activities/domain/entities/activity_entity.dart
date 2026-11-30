@@ -42,6 +42,7 @@ class ActivityEntity extends Equatable {
   final String? motifRefus;
   final int nbRefus;
   final int? consigneGrammes;
+  final String? consigneBols;
   final bool releveMorts;
   final bool relevePesee;
   final bool sortieProduit;
@@ -80,6 +81,7 @@ class ActivityEntity extends Equatable {
     this.motifRefus,
     this.nbRefus = 0,
     this.consigneGrammes,
+    this.consigneBols,
     this.releveMorts = false,
     this.relevePesee = false,
     this.sortieProduit = false,
@@ -147,6 +149,7 @@ class ActivityEntity extends Equatable {
       motifRefus: motifRefus,
       nbRefus: nbRefus,
       consigneGrammes: consigneGrammes,
+      consigneBols: consigneBols,
       releveMorts: releveMorts,
       relevePesee: relevePesee,
       sortieProduit: sortieProduit,
@@ -183,6 +186,7 @@ class ActivityEntity extends Equatable {
     motifRefus,
     nbRefus,
     consigneGrammes,
+    consigneBols,
     releveMorts,
     relevePesee,
     sortieProduit,

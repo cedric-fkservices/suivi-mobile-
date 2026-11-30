@@ -479,7 +479,9 @@ class _AgentProofScreenState extends ConsumerState<AgentProofScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Consigne : $consigne g. Modifiez seulement si vous avez donné autre chose.',
+                        'Consigne : $consigne g'
+                        '${activity?.consigneBols != null ? ' (${activity!.consigneBols})' : ''}. '
+                        'Modifiez seulement si vous avez donné autre chose.',
                         style: AppTextStyles.bodySm,
                       ),
                       const SizedBox(height: 10),
